@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Linking, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Linking, RefreshControl, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import * as Clipboard from 'expo-clipboard';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';

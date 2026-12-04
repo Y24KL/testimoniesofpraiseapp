@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { useNavigation } from '@react-navigation/native';
 import { useFeatureVoiceover } from '@/voiceover/useFeatureVoiceover';
 import * as ImagePicker from 'expo-image-picker';

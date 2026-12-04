@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { colors, type as t } from '@/constants/theme';
 
 /** The "Loading Praise" spinner: a soft glowing ring that turns while content is fetched. */

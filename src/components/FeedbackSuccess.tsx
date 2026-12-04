@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { colors, type as t } from '@/constants/theme';

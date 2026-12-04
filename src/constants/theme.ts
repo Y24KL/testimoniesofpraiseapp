@@ -39,6 +39,14 @@ export const gradients = {
   live: ['rgba(255,59,78,0.0)', 'rgba(75,0,110,0.65)', 'rgba(18,0,28,0.97)'] as const,
 };
 
+/**
+ * The app's own typeface, Plus Jakarta Sans (the same as the website), embedded at build time by the expo-font
+ * plugin (app.config.ts) in weights 400 to 800. Every Text and TextInput uses it (src/components/AppText.tsx), so
+ * phones with a custom system font keep the app's look, and text is measured and drawn with the same real
+ * bold weights instead of a faked bold that is wider than measured (which cut labels short).
+ */
+export const fonts = { family: 'Plus Jakarta Sans' } as const;
+
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
 export const radius = { sm: 8, md: 14, lg: 20, xl: 28, pill: 999 };
 

@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { StackActions, useNavigation } from '@react-navigation/native';
 import { repo } from '@/api';
 import { useAuth } from '@/auth/AuthContext';

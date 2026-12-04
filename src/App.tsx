@@ -8,7 +8,7 @@ import { AudioPlayerProvider } from '@/audio/AudioPlayerContext';
 import { AuthProvider, useAuth } from '@/auth/AuthContext';
 import { track } from '@/analytics';
 import { LoadingPraise } from '@/components/LoadingPraise';
-import { colors } from '@/constants/theme';
+import { colors, fonts } from '@/constants/theme';
 import { AppFlagsProvider, useAppFlags } from '@/context/AppFlags';
 import { DownloadsProvider } from '@/downloads/DownloadsContext';
 import { linking } from '@/navigation/linking';
@@ -36,8 +36,10 @@ Notifications.setNotificationHandler({
 });
 // -------------------------------------------------
 
+const font = (fontWeight: '400' | '500' | '700' | '800') => ({ fontFamily: fonts.family, fontWeight });
 const theme = {
   ...DarkTheme,
+  fonts: { regular: font('400'), medium: font('500'), bold: font('700'), heavy: font('800') },
   colors: {
     ...DarkTheme.colors,
     background: colors.bg,

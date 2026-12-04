@@ -77,6 +77,36 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         },
       },
     ],
+    // The app's typeface (Plus Jakarta Sans, SIL OFL: assets/fonts/OFL.txt), embedded in the build so it never
+    // waits on a download. Android gets one font family with real weights, so fontWeight picks the right file.
+    [
+      'expo-font',
+      {
+        android: {
+          fonts: [
+            {
+              fontFamily: 'Plus Jakarta Sans',
+              fontDefinitions: [
+                { path: './assets/fonts/PlusJakartaSans_400Regular.ttf', weight: 400 },
+                { path: './assets/fonts/PlusJakartaSans_500Medium.ttf', weight: 500 },
+                { path: './assets/fonts/PlusJakartaSans_600SemiBold.ttf', weight: 600 },
+                { path: './assets/fonts/PlusJakartaSans_700Bold.ttf', weight: 700 },
+                { path: './assets/fonts/PlusJakartaSans_800ExtraBold.ttf', weight: 800 },
+              ],
+            },
+          ],
+        },
+        ios: {
+          fonts: [
+            './assets/fonts/PlusJakartaSans_400Regular.ttf',
+            './assets/fonts/PlusJakartaSans_500Medium.ttf',
+            './assets/fonts/PlusJakartaSans_600SemiBold.ttf',
+            './assets/fonts/PlusJakartaSans_700Bold.ttf',
+            './assets/fonts/PlusJakartaSans_800ExtraBold.ttf',
+          ],
+        },
+      },
+    ],
     [
       'expo-notifications',
       {

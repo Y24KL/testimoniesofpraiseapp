@@ -432,6 +432,20 @@ await test('HTTP: errors carry HttpsError-style codes; admin endpoints refuse me
   assert.equal((await call(store, 'nope', { token: await idToken('admin1') })).status, 404);
 });
 
+await test('HTTP: the dashboard and code endpoints get server deps, never the request body', async () => {
+  const store = world(member('newbie'));
+  const body = { siteUrl: 'https://evil.example', lookupAccount: 'x', now: 'x' };
+  const dash = await call(store, 'getReferralDashboard', { token: await idToken('newbie'), body });
+  assert.equal(dash.status, 200, JSON.stringify(dash.body));
+  assert.match(dash.body.code, /^TOP-/);
+  assert.ok(dash.body.link.startsWith('https://testimoniesofpraiseapp.com/r/'));
+  assert.equal(dash.body.invite.status, 'open');
+  const again = await call(store, 'getOrCreateReferralCode', { token: await idToken('newbie'), body });
+  assert.equal(again.status, 200);
+  assert.equal(again.body.code, dash.body.code);
+  assert.ok(again.body.link.startsWith('https://testimoniesofpraiseapp.com/r/'));
+});
+
 await test('HTTP: a missing Firestore index is reported clearly, not as a generic error', async () => {
   const store = world();
   store.count = async () => { throw new Error('Firestore count on referrals failed (400): {"error":{"status":"FAILED_PRECONDITION","message":"The query requires an index."}}'); };

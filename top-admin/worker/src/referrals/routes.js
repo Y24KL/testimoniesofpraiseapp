@@ -28,7 +28,13 @@ import {
   getReferralDashboard,
 } from './core.js';
 
-const MEMBER = { getOrCreateReferralCode, claimReferral, getReferralDashboard };
+// Every member operation is called as (store, caller, input, deps). Only claimReferral reads the request body;
+// the others must never receive it in place of their server-side deps.
+const MEMBER = {
+  getOrCreateReferralCode: (store, caller, _input, deps) => getOrCreateReferralCode(store, caller, deps),
+  claimReferral,
+  getReferralDashboard: (store, caller, _input, deps) => getReferralDashboard(store, caller, deps),
+};
 const ADMIN = { adminGetReferralMetrics, adminListReferrals, adminManageReferralCode, adminManageReferralProgram };
 
 export const REFERRAL_PREFIX = '/api/referrals/';

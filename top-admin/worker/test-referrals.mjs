@@ -284,6 +284,24 @@ await test('a brand-new member sees an open invitation window until it closes', 
   assert.equal(d.nextBadge.id, 'first_invitation');
 });
 
+await test('the dashboard still loads when the history or badge query fails (e.g. an index still building)', async () => {
+  const store = world(member('newbie'));
+  const code = await withReferrer(store);
+  await claimReferral(store, caller('newbie'), { code, source: 'manual_code' }, deps);
+  const realFind = store.find.bind(store);
+  store.find = async (col, q) => {
+    if (col === 'referrals' || col === 'referralBadgeAwards') throw new Error('Firestore query on referrals failed (400): FAILED_PRECONDITION: The query requires an index.');
+    return realFind(col, q);
+  };
+  const d = await getReferralDashboard(store, caller('referrer'), deps);
+  assert.equal(d.code, code);
+  assert.equal(d.successfulReferrals, 1, 'the count comes from the profile document');
+  assert.deepEqual(d.history, []);
+  assert.deepEqual(d.unavailable.sort(), ['badges', 'history']);
+  store.find = realFind;
+  assert.deepEqual((await getReferralDashboard(store, caller('referrer'), deps)).unavailable, []);
+});
+
 // ------------------------------------------------------------------------------------------- admins
 await test('18. every admin operation refuses non-admins', async () => {
   const store = world(member('newbie'));
@@ -412,6 +430,14 @@ await test('HTTP: errors carry HttpsError-style codes; admin endpoints refuse me
   const admin = await call(store, 'adminListReferrals', { token: await idToken('admin1') });
   assert.equal(admin.status, 200);
   assert.equal((await call(store, 'nope', { token: await idToken('admin1') })).status, 404);
+});
+
+await test('HTTP: a missing Firestore index is reported clearly, not as a generic error', async () => {
+  const store = world();
+  store.count = async () => { throw new Error('Firestore count on referrals failed (400): {"error":{"status":"FAILED_PRECONDITION","message":"The query requires an index."}}'); };
+  const r = await call(store, 'adminGetReferralMetrics', { token: await idToken('admin1') });
+  assert.deepEqual([r.status, r.body.code, r.body.reason], [503, 'unavailable', 'index_building']);
+  assert.match(r.body.error, /still being set up/);
 });
 
 await test('HTTP: the public check reveals only whether a code works', async () => {

@@ -139,8 +139,9 @@ const styles = StyleSheet.create({
   initialsText: { ...t.h1, color: colors.accent },
   badge: { position: 'absolute', right: 0, bottom: 0, width: 30, height: 30, borderRadius: 15, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.bg },
   photoError: { ...t.small, color: colors.danger, textAlign: 'center' },
-  name: { ...t.h2, color: colors.text },
-  email: { ...t.body, color: colors.textMuted },
+  // Full width (not the measured text width) so a custom phone font can't cut off the last word.
+  name: { ...t.h2, color: colors.text, alignSelf: 'stretch', textAlign: 'center' },
+  email: { ...t.body, color: colors.textMuted, alignSelf: 'stretch', textAlign: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 14, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   rowText: { ...t.h3, fontSize: 15, color: colors.text, flex: 1 },
 });

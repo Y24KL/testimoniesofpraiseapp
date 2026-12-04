@@ -222,7 +222,11 @@ export function InvitePage({ onBack }: { onBack: () => void }) {
 
             <section>
               <h2 className="rf-h2">Your invitations</h2>
-              {data.history.length === 0 ? (
+              {data.unavailable?.includes('history') ? (
+                <div className="rf-card">
+                  <p className="rf-muted">Your invitation history is still being prepared. Please check back in a few minutes.</p>
+                </div>
+              ) : data.history.length === 0 ? (
                 <div className="rf-card">
                   <h3>How it works</h3>
                   <ol className="rf-steps">

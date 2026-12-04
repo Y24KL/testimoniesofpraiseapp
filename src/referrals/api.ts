@@ -27,6 +27,8 @@ export interface ReferralDashboard {
   nextBadge: { id: string; name: string; threshold: number; remaining: number; progress: number } | null;
   history: { qualifiedAt: number | null; attributionSource: 'deep_link' | 'manual_code' }[];
   invite: { status: 'referred'; qualifiedAt: number | null } | { status: 'open'; closesAt: number } | { status: 'closed'; reason: string };
+  /** Parts the server couldn't read this time ('history', 'badges'); the rest of the dashboard is real. */
+  unavailable?: string[];
 }
 
 export interface ClaimResult {

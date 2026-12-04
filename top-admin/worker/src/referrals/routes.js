@@ -76,6 +76,13 @@ export async function handleReferralRequest(request, env, { json, headers, makeS
     if (e instanceof ReferralError) return json({ error: e.message, code: e.code, reason: e.reason }, STATUS_BY_CODE[e.code] || 400, noStore);
     if (e instanceof AuthError) return json({ error: e.message, code: e.code }, e.status, noStore);
     console.error('[referrals]', name, e?.stack || e);
+    // A Firestore query that needs a composite index which is not deployed or still building.
+    if (/requires an index|FAILED_PRECONDITION/i.test(String(e?.message || ''))) {
+      return json({ error: 'Invitations are still being set up. Please try again in a few minutes.', code: 'unavailable', reason: 'index_building' }, 503, noStore);
+    }
+    if (/Service account|token exchange|PERMISSION_DENIED|\(40[13]\)/i.test(String(e?.message || ''))) {
+      return json({ error: 'Invitations aren’t available right now. Please try again later.', code: 'unavailable', reason: 'server_config' }, 503, noStore);
+    }
     return json({ error: 'Something went wrong. Please try again.', code: 'internal' }, 500, noStore);
   }
 }

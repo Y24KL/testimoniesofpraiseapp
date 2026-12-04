@@ -214,10 +214,19 @@ export async function getReferralDashboard(store, caller, deps) {
   } catch (e) {
     if (!(e instanceof ReferralError) || e.reason !== 'program_paused') throw e;
   }
+  // The code and count come from single documents. Badge awards and history are queries: if one fails (for
+  // example a Firestore index that is still building), the rest of the dashboard still loads and says so.
+  const degraded = [];
+  const orEmpty = (label, p) =>
+    p.catch((e) => {
+      console.error(`[referrals] dashboard ${label} query failed: ${String(e?.message || e).slice(0, 300)}`);
+      degraded.push(label);
+      return [];
+    });
   const [profile, awards, history, invitedBy] = await Promise.all([
     getOne(store, 'referralProfiles', caller.uid),
-    store.find('referralBadgeAwards', { where: [{ field: 'userId', op: '==', value: caller.uid }], limit: 100 }),
-    store.find('referrals', { where: [{ field: 'referrerUid', op: '==', value: caller.uid }], orderBy: [{ field: 'qualifiedAt', dir: 'desc' }], limit: 50 }),
+    orEmpty('badges', store.find('referralBadgeAwards', { where: [{ field: 'userId', op: '==', value: caller.uid }], limit: 100 })),
+    orEmpty('history', store.find('referrals', { where: [{ field: 'referrerUid', op: '==', value: caller.uid }], orderBy: [{ field: 'qualifiedAt', dir: 'desc' }], limit: 50 })),
     getOne(store, 'referrals', caller.uid),
   ]);
   const count = Number(profile?.data?.successfulReferrals) || 0;
@@ -253,6 +262,8 @@ export async function getReferralDashboard(store, caller, deps) {
     nextBadge: next ? { id: next.id, name: next.name, threshold: next.threshold, remaining: next.threshold - count, progress: Math.max(0, Math.min(1, (count - previous) / (next.threshold - previous))) } : null,
     history: history.map((h) => ({ qualifiedAt: h.data.qualifiedAt ?? null, attributionSource: h.data.attributionSource })),
     invite,
+    // Parts that could not be read this time (shown as "still being prepared" instead of failing the page).
+    unavailable: degraded,
   };
 }
 

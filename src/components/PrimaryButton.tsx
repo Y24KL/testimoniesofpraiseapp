@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, gradients, radius, type as t } from '@/constants/theme';
@@ -24,10 +24,17 @@ export function PrimaryButton({ title, onPress, loading, disabled, variant = 'pr
   const textColor = variant === 'primary' ? colors.onAccent : variant === 'danger' ? colors.danger : variant === 'ghost' ? colors.accent : colors.text;
   const base = [styles.base, compact && styles.compact];
 
+  const hasLead = Boolean(loading || icon);
+  // The label takes the whole width between the icon slot and a matching spacer, instead of its measured width.
+  // On phones with a custom system font (and fake bold), drawn text can be wider than React Native measured,
+  // which cut off the last word ("Log out" -> "Log"); a full-width label leaves room for it.
   const content = (
     <>
-      {loading ? <ActivityIndicator color={textColor} /> : icon ? <Ionicons name={icon} size={compact ? 16 : 18} color={textColor} /> : null}
-      <Text style={[styles.text, compact && styles.textCompact, { color: textColor }]}>{title}</Text>
+      {hasLead ? (
+        <View style={styles.slot}>{loading ? <ActivityIndicator color={textColor} /> : <Ionicons name={icon!} size={compact ? 16 : 18} color={textColor} />}</View>
+      ) : null}
+      <Text style={[styles.text, compact && styles.textCompact, styles.label, { color: textColor }]}>{title}</Text>
+      {hasLead ? <View style={styles.slot} /> : null}
     </>
   );
 
@@ -68,4 +75,6 @@ const styles = StyleSheet.create({
   dangerOutline: { borderWidth: 1.5, borderColor: colors.danger },
   text: { ...t.h3, letterSpacing: 0.3 },
   textCompact: { fontSize: 14 },
+  label: { flexGrow: 1, flexShrink: 1, textAlign: 'center' },
+  slot: { width: 20, alignItems: 'center', justifyContent: 'center' },
 });

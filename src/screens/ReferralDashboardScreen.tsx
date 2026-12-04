@@ -185,7 +185,11 @@ export function ReferralDashboardScreen() {
         {/* C. History / E. Empty state */}
         <View style={{ gap: spacing.md }}>
           <Text style={styles.section} accessibilityRole="header">Your invitations</Text>
-          {data.history.length === 0 ? (
+          {data.unavailable?.includes('history') ? (
+            <View style={styles.card}>
+              <Text style={styles.muted}>Your invitation history is still being prepared. Pull down to refresh in a few minutes.</Text>
+            </View>
+          ) : data.history.length === 0 ? (
             <View style={styles.card}>
               <Text style={styles.cardTitle}>How it works</Text>
               {[

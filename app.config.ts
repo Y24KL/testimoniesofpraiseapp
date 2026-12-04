@@ -60,7 +60,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
   },
   plugins: [
-    './plugins/withArm64Only.js',
     // Background audio for TOP Radio / audio testimonies: adds UIBackgroundModes=audio (iOS) and the
     // media-playback foreground service + permissions (Android) that expo-video needs to keep
     // playing with the screen locked and to show notification / lock-screen controls.
@@ -72,9 +71,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         android: {
           enableMinifyInReleaseBuilds: true,
           enableShrinkResourcesInReleaseBuilds: true,
-          // 64-bit ARM only: every phone sold since about 2019 has it. This removes the 32-bit ARM, x86 and
-          // x86_64 native libraries, which is the largest part of the size. 32-bit-only phones cannot install.
-          buildArchs: ['arm64-v8a'],
+          // 32-bit and 64-bit ARM in one APK, so every Android phone (including older 32-bit-only ones that
+          // installed 1.0.9) can update in place. x86/x86_64 (emulators, a few old tablets) are left out to save size.
+          buildArchs: ['armeabi-v7a', 'arm64-v8a'],
         },
       },
     ],

@@ -132,11 +132,11 @@ if (isWin) {
   run('./gradlew', gradleArgs, androidDir);
 }
 
-// With the arm64-only ABI split (plugins/withArm64Only.js) Gradle names the APK app-arm64-v8a-release.apk.
+// One APK for armeabi-v7a + arm64-v8a: app-release.apk (app-arm64-v8a-release.apk was the old arm64-only split).
 const apkDir = join(androidDir, 'app', 'build', 'outputs', 'apk', 'release');
 const apk = aab
   ? join(androidDir, 'app', 'build', 'outputs', 'bundle', 'release', 'app-release.aab')
-  : ['app-arm64-v8a-release.apk', 'app-release.apk'].map((n) => join(apkDir, n)).find((p) => existsSync(p)) ?? join(apkDir, 'app-release.apk');
+  : ['app-release.apk', 'app-arm64-v8a-release.apk'].map((n) => join(apkDir, n)).find((p) => existsSync(p)) ?? join(apkDir, 'app-release.apk');
 if (!existsSync(apk)) fail(`Gradle finished but ${apk} was not found.`);
 
 let sha = 'local';

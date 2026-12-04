@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Download, Volume2, VolumeX } from 'lucide-react';
+import { ArrowRight, Volume2, VolumeX } from 'lucide-react';
+import { LoveWorldStoreBadge } from '../components/LoveWorldStoreBadge';
 import './download-landing.css';
 
 const VIDEO_URL = 'https://topappstorage.b-cdn.net/video/TESTIMONIES%20OF%20PRAISE%20FINAL%20OPENING%20MONTAGE.mp4';
-const STORE_URL = 'https://web.lwappstore.com/share/lW-APP-Y26-PJ8225';
 const WEB_URL = 'https://testimoniesofpraiseapp.com';
 
 const NOTES = ['♪', '♫', '♪', '♬'];
@@ -75,10 +75,7 @@ export function DownloadLandingPage() {
           <h1 className="dl-title">THE TESTIMONIES OF PRAISE APP IS HERE!</h1>
           <p className="dl-copy">Download the app for free and be inspired by powerful testimonies from the songs by the Loveworld Singers!</p>
           <div className="dl-ctas">
-            <a className="dl-btn dl-btn--primary" href={STORE_URL} target="_blank" rel="noopener noreferrer">
-              <Download size={20} aria-hidden="true" />
-              <span>DOWNLOAD FROM LOVEWORLD APP STORE</span>
-            </a>
+            <LoveWorldStoreBadge />
             <a className="dl-btn dl-btn--secondary" href={WEB_URL}>
               <span>CONTINUE TO WEB</span>
               <ArrowRight size={18} aria-hidden="true" />

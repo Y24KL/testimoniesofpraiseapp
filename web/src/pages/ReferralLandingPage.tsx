@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Apple, Check, Copy, Download, Globe, Smartphone, UserPlus } from 'lucide-react';
+import { Apple, Check, Copy, Globe, Smartphone, UserPlus } from 'lucide-react';
+import { LoveWorldStoreBadge } from '../components/LoveWorldStoreBadge';
 import { checkCode, landingState, normalizeCode, pendingReferral, STORE_LINKS, type CheckResult } from '../referral';
 import { navigate } from '../router';
 import { track } from '../api/analytics';
@@ -98,10 +99,7 @@ export function ReferralLandingPage({ code: raw }: { code: string }) {
         </section>
 
         <section className="rl-stores" aria-label="Get the app">
-          <a className="rl-btn rl-btn--primary" href={STORE_LINKS.android} target="_blank" rel="noopener noreferrer">
-            <Download size={20} aria-hidden="true" />
-            <span>Android · {STORE_LINKS.androidLabel}</span>
-          </a>
+          <LoveWorldStoreBadge href={STORE_LINKS.android} />
           {STORE_LINKS.ios ? (
             <a className="rl-btn rl-btn--secondary" href={STORE_LINKS.ios} target="_blank" rel="noopener noreferrer">
               <Apple size={20} aria-hidden="true" />
@@ -109,7 +107,8 @@ export function ReferralLandingPage({ code: raw }: { code: string }) {
             </a>
           ) : (
             <p className="rl-note">
-              <Smartphone size={16} aria-hidden="true" /> On iPhone? You can watch and listen on the website for now.
+              <Smartphone size={16} aria-hidden="true" />
+              <span>On iPhone? You can watch and listen on the website for now.</span>
             </p>
           )}
           {state.code && state.kind !== 'invalid' ? (

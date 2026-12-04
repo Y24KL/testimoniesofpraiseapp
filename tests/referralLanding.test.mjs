@@ -48,7 +48,7 @@ await ok('the code check calls the public Worker endpoint and nothing else', asy
 });
 
 await ok('only verified store links are shown', () => {
-  assert.equal(R.STORE_LINKS.android, 'https://web.lwappstore.com/share/lW-APP-Y26-PJ8225');
+  assert.equal(R.STORE_LINKS.android, 'https://web.lwappstore.com/share/lW-APP-Y26-PZ9765');
   assert.equal(R.STORE_LINKS.ios, '', 'no App Store link until one is configured');
 });
 

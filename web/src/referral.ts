@@ -63,8 +63,8 @@ export async function checkCode(code: string, fetchFn: typeof fetch = fetch): Pr
 
 /** Store pages. Only links that are verified are shown; set the others at build time when they exist. */
 export const STORE_LINKS = {
-  android: env.VITE_ANDROID_STORE_URL || 'https://web.lwappstore.com/share/lW-APP-Y26-PJ8225',
-  androidLabel: env.VITE_ANDROID_STORE_LABEL || 'LoveWorld App Store',
+  android: env.VITE_ANDROID_STORE_URL || 'https://web.lwappstore.com/share/lW-APP-Y26-PZ9765',
+  androidLabel: env.VITE_ANDROID_STORE_LABEL || 'LoveWorld AppStore',
   ios: env.VITE_IOS_STORE_URL || '',
 };
 

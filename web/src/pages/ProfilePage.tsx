@@ -9,6 +9,7 @@ import {
   LogOut,
   Trash2,
   MessageSquare,
+  Users,
 } from 'lucide-react';
 import { colors, radius } from '../theme';
 import { TopBar } from '../components/TopBar';
@@ -23,6 +24,7 @@ interface Props {
   onGoToShare: () => void;
   onGoToSponsor: () => void;
   onGoToFeedback: () => void;
+  onGoToInvite: () => void;
 }
 
 function getInitials(name?: string | null): string {
@@ -42,6 +44,7 @@ export function ProfilePage({
   onGoToShare,
   onGoToSponsor,
   onGoToFeedback,
+  onGoToInvite,
 }: Props) {
   const { user, signOut, deleteAccount, updatePhoto } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -210,6 +213,30 @@ export function ProfilePage({
 
         {/* Links Rows */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <button
+            type="button"
+            onClick={onGoToInvite}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px',
+              minHeight: '54px',
+              padding: '0 16px',
+              borderRadius: radius.md,
+              backgroundColor: colors.surface,
+              border: `1px solid ${colors.border}`,
+              color: colors.text,
+              cursor: 'pointer',
+              fontSize: '15px',
+              fontWeight: '600',
+              textAlign: 'left',
+            }}
+          >
+            <Users size={20} color={colors.accent} />
+            <span style={{ flex: 1 }}>Invite Friends</span>
+            <ChevronRight size={18} color={colors.textMuted} />
+          </button>
+
           <button
             type="button"
             onClick={onGoToNotifications}

@@ -37,6 +37,8 @@ export type Route =
   | { name: 'adotopoc' }
   | { name: 'assistant' }
   | { name: 'feedback' }
+  // Profile > Invite Friends (referral programme)
+  | { name: 'invite' }
   // signed-out only
   | { name: 'signin' }
   | { name: 'signup' }
@@ -74,6 +76,7 @@ const STATIC: Record<string, Route> = {
   lyrical: { name: 'lyrical' },
   assistant: { name: 'assistant' },
   feedback: { name: 'feedback' },
+  invite: { name: 'invite' },
   signin: { name: 'signin' },
   signup: { name: 'signup' },
   forgot: { name: 'forgot' },

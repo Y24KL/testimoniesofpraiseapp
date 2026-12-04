@@ -8,6 +8,8 @@ import { validateProfile, type ProfileTitle, type ValidProfile } from '../profil
 import { useAuth } from '../context/AuthContext';
 import { emailAuthMessage } from '../utils/authErrors';
 import { KingsChatSignInError, startKingsChatLogin } from '../api/kingschatAuth';
+import { track } from '../api/analytics';
+import { normalizeCode, pendingReferral, type ReferralSource } from '../referral';
 
 interface Props {
   mode: 'signin' | 'signup';
@@ -37,8 +39,12 @@ export function EmailAuthPage({ mode, onModeChange, onBack, onForgotPassword }: 
   const [kingsChatBusy, setKingsChatBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  // Optional invitation code, pre-filled from an invitation link opened earlier in this browser.
+  const [pendingInvite] = useState(() => pendingReferral.read());
+  const [inviteCode, setInviteCode] = useState(() => pendingInvite?.code ?? '');
 
   const signup = mode === 'signup';
+  const inviteError = signup && submitted && inviteCode.trim() && !normalizeCode(inviteCode) ? 'Codes look like TOP-7K9M2QX. Fix it or clear the field.' : undefined;
   const mismatch = signup && confirm.length > 0 && password !== confirm;
   // Inline profile errors appear after the first submit attempt.
   const signupCheck = signup && submitted ? validateProfile({ title, fullName, zone, church }) : null;
@@ -65,13 +71,17 @@ export function EmailAuthPage({ mode, onModeChange, onBack, onForgotPassword }: 
       profile = checked.value;
       if (!PASSWORD_RULES.every((r) => r.test(password))) return setError('Your password does not meet the requirements below.');
       if (password !== confirm) return setError('Passwords do not match.');
+      if (inviteCode.trim() && !normalizeCode(inviteCode)) return setError('That invitation code doesn’t look right. Codes look like TOP-7K9M2QX.');
     } else if (!password) {
       return setError('Please enter your password.');
     }
 
     setBusy(true);
     try {
-      if (signup) await register(fullName, emailTrim, password, profile);
+      if (signup) {
+        rememberInvite('signup');
+        await register(fullName, emailTrim, password, profile);
+      }
       else await signInWithEmail(emailTrim, password);
     } catch (err) {
       if (import.meta.env.DEV) console.error('Auth error:', err);
@@ -81,9 +91,23 @@ export function EmailAuthPage({ mode, onModeChange, onBack, onForgotPassword }: 
     }
   };
 
+  /** Saves the typed code before the account exists; it is applied after verification and the profile form. */
+  const rememberInvite = (where: 'signup' | 'kingschat') => {
+    const code = normalizeCode(inviteCode);
+    if (code) {
+      const source: ReferralSource = pendingInvite?.code === code ? pendingInvite.source : 'manual_code';
+      pendingReferral.save(code, source);
+      track('referral_code_applied', { source, where });
+    } else if (!inviteCode.trim() && pendingInvite && signup) {
+      pendingReferral.clear(); // the person removed the code from the form
+    }
+  };
+
   // Leaves the site for KingsChat's login page; the page stays busy until the browser navigates away.
   const kingsChat = async () => {
     setError(null);
+    if (signup && inviteCode.trim() && !normalizeCode(inviteCode)) return setError('That invitation code doesn’t look right. Codes look like TOP-7K9M2QX.');
+    rememberInvite('kingschat');
     setKingsChatBusy(true);
     try {
       await startKingsChatLogin();
@@ -146,6 +170,15 @@ export function EmailAuthPage({ mode, onModeChange, onBack, onForgotPassword }: 
                   );
                 })}
               </div>
+              <TextField
+                label="Invitation code (optional)"
+                value={inviteCode}
+                onChange={(v) => setInviteCode(v.toUpperCase())}
+                placeholder="TOP-7K9M2QX"
+                maxLength={14}
+                autoComplete="off"
+                error={inviteError}
+              />
             </>
           ) : (
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '-6px' }}>

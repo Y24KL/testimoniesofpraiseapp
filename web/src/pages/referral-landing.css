@@ -85,3 +85,4 @@
   .rl-card { animation: rl-in 420ms ease-out both; }
 }
 @keyframes rl-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+button.rl-btn { width: 100%; font: inherit; font-weight: 800; cursor: pointer; }

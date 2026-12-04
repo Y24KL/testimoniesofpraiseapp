@@ -52,4 +52,49 @@ await ok('only verified store links are shown', () => {
   assert.equal(R.STORE_LINKS.ios, '', 'no App Store link until one is configured');
 });
 
+const mem = () => {
+  const m = new Map();
+  return { m, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => void m.set(k, v), removeItem: (k) => void m.delete(k) };
+};
+
+await ok('website: the pending code survives reloads and the KingsChat redirect, and expires after 30 days', () => {
+  const storage = mem();
+  let now = 5_000_000;
+  const store = R.createPendingStore(() => storage, () => now);
+  assert.equal(store.save('not a code', 'manual_code'), null);
+  store.save('top7k9m2qx', 'deep_link');
+  // A reload or the return from KingsChat: a new store over the same localStorage.
+  const again = R.createPendingStore(() => storage, () => now);
+  assert.deepEqual(again.read(), { code: 'TOP-7K9M2QX', source: 'deep_link', savedAt: 5_000_000 });
+  now += R.PENDING_TTL_MS + 1;
+  assert.equal(again.read(), null);
+  assert.equal(storage.m.size, 0);
+  storage.m.set(R.PENDING_KEY, '{oops');
+  assert.equal(again.read(), null, 'corrupt data is dropped, never thrown');
+  assert.equal(R.createPendingStore(() => null).read(), null, 'no localStorage (private mode) is harmless');
+});
+
+await ok('website: claims wait for sign-in, the email code and the profile form', () => {
+  assert.equal(R.readyToClaim({ signedIn: false, sessionVerified: false, profileChecked: true, needsProfile: false }), false);
+  assert.equal(R.readyToClaim({ signedIn: true, sessionVerified: false, profileChecked: true, needsProfile: false }), false);
+  assert.equal(R.readyToClaim({ signedIn: true, sessionVerified: true, profileChecked: true, needsProfile: true }), false);
+  assert.equal(R.readyToClaim({ signedIn: true, sessionVerified: true, profileChecked: true, needsProfile: false }), true);
+});
+
+await ok('website: claim outcomes match the app (final refusals clear, temporary ones keep the code)', () => {
+  assert.equal(R.claimOutcome({ status: 'qualified' }, null).kind, 'qualified');
+  assert.equal(R.claimOutcome({ status: 'already_qualified' }, null).kind, 'already');
+  for (const reason of ['outside_window', 'code_not_found', 'code_disabled', 'self_referral', 'already_referred', 'program_paused']) assert.equal(R.claimOutcome(null, { reason }).clear, true, reason);
+  for (const reason of ['email_unverified', 'profile_incomplete', 'busy', '']) assert.equal(R.claimOutcome(null, { reason }).clear, false, reason);
+});
+
+await ok('website: invitation text carries the code and link, with no money language', () => {
+  const link = 'https://testimoniesofpraiseapp.com/r/TOP-7K9M2QX';
+  const wa = R.invitationMessage('TOP-7K9M2QX', link, 'whatsapp');
+  const plain = R.invitationMessage('TOP-7K9M2QX', link);
+  assert.ok(wa.includes('*TOP-7K9M2QX*') && wa.includes(link));
+  assert.ok(plain.includes('TOP-7K9M2QX') && !plain.includes('*'));
+  assert.ok(!/cash|money|reward|earn|points/i.test(wa + plain));
+});
+
 console.log(`referral landing page: ${n} tests passed`);

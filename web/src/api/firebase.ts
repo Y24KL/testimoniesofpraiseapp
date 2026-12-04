@@ -1,6 +1,6 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getAuth, browserLocalPersistence, setPersistence } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
+import { getAuth, browserLocalPersistence, setPersistence, connectAuthEmulator } from 'firebase/auth';
+import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
 import {
   getAnalytics,
   isSupported,
@@ -30,6 +30,12 @@ if (typeof window !== 'undefined') {
 }
 
 export const db = getFirestore(app);
+
+// Local testing only: with VITE_USE_EMULATORS=1 the site talks to the Firebase emulators instead of production.
+if (env.VITE_USE_EMULATORS === '1') {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  connectFirestoreEmulator(db, '127.0.0.1', 8080);
+}
 
 export const analyticsPromise: Promise<Analytics | null> =
   typeof window === 'undefined' ||

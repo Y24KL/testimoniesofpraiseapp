@@ -133,6 +133,26 @@ In order:
 - From the app: `referral_link_opened`, `referral_code_applied`, `referral_link_shared`.
 - From the Worker (exactly once each): `referral_code_generated`, `referral_qualified`, `referral_badge_awarded`.
 
+### Website (`web/`)
+
+The website follows the same lifecycle with its own code: `web/src/referral.ts`, `web/src/api/referrals.ts`,
+`web/src/referrals/*` and `web/src/pages/InvitePage.tsx`.
+
+- **Landing page:** `/r/{code}` saves a usable code in `localStorage` (`top:referral:pending:v1`, 30 days) and
+  offers **Join on the website**.
+- **Sign-up:** the form has *Invitation code (optional)*, pre-filled from the landing page. A code typed there is
+  also kept before the KingsChat redirect.
+- **Claim:** `ReferralCoordinator` (mounted in `App.tsx`) claims once the visitor is signed in, past the email
+  code and past the profile form. A short notice shows the result.
+- **Invite Friends:** Profile > **Invite Friends** (`/#/invite`) has the code, link and copy buttons; sharing to
+  WhatsApp, Telegram and KingsChat (through the device share sheet, or by copying the message); counts, the next
+  badge, the badge gallery and history; and *Were you invited?* while the window is open.
+- **Badges:** a *Badge unlocked* dialog appears once per badge in each browser.
+- **Analytics:** the website logs the same events as the app.
+
+Local testing: `VITE_USE_EMULATORS=1` makes the website use the Firebase emulators. It is off by default, so
+production builds are unaffected.
+
 ## 7. Security (`top-admin/firestore.rules`, the deployed file)
 
 - Every referral collection: `allow write: if false`. Only the Worker's service account writes, and it
@@ -196,7 +216,7 @@ already does this. No new secrets are required.
 |---|---|
 | `cd top-admin/worker && node test-referrals.mjs` (also in `npm test`) | 27 tests: codes, every claim rule, concurrency, badges at 1/5/10/25/50, no double awards, dashboard privacy, admin checks and audit, HTTP with real token verification |
 | `npm run test:rules` | adds `tests/referrals.rules.test.mjs` (rules) and `top-admin/worker/test-referrals-emulator.mjs` (the real REST store on the emulator, 20 concurrent requests) |
-| `npm run test:referrals` | app attribution (links, pending store, signed-out and signed-in links, manual code, outcomes) and the landing page logic |
+| `npm run test:referrals` | app attribution (links, pending store, signed-out and signed-in links, manual code, outcomes) and the website's landing page, pending store and claim outcomes |
 
 ## 11. Deployment sequence
 

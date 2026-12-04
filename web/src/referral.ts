@@ -67,3 +67,123 @@ export const STORE_LINKS = {
   androidLabel: env.VITE_ANDROID_STORE_LABEL || 'LoveWorld App Store',
   ios: env.VITE_IOS_STORE_URL || '',
 };
+
+// ============================================================================ pending invitation (website)
+
+/**
+ * The invitation waiting to be applied to this browser's next eligible account (localStorage, 30 days).
+ * Saved by the landing page and the sign-up form; kept through email verification, the profile form and the
+ * KingsChat redirect; cleared once the server accepts or definitively refuses it. The server alone decides
+ * eligibility (new account, verified, inside the window), exactly as for the app.
+ */
+export type ReferralSource = 'deep_link' | 'manual_code';
+export interface PendingReferral {
+  code: string;
+  source: ReferralSource;
+  savedAt: number;
+}
+export interface KeyValue {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+export const PENDING_KEY = 'top:referral:pending:v1';
+export const PENDING_TTL_MS = 30 * 24 * 3600 * 1000;
+const listeners = new Set<(p: PendingReferral | null) => void>();
+export const onPendingChange = (fn: (p: PendingReferral | null) => void) => {
+  listeners.add(fn);
+  return () => void listeners.delete(fn);
+};
+
+const browserStorage = (): KeyValue | null => {
+  try {
+    return typeof window !== 'undefined' ? window.localStorage : null;
+  } catch {
+    return null;
+  }
+};
+
+export function createPendingStore(storage: () => KeyValue | null = browserStorage, now: () => number = Date.now) {
+  const emit = (p: PendingReferral | null) => listeners.forEach((fn) => fn(p));
+  return {
+    read(): PendingReferral | null {
+      const s = storage();
+      if (!s) return null;
+      try {
+        const raw = s.getItem(PENDING_KEY);
+        if (!raw) return null;
+        const p = JSON.parse(raw) as PendingReferral;
+        const code = normalizeCode(p?.code);
+        const fresh = typeof p?.savedAt === 'number' && now() - p.savedAt <= PENDING_TTL_MS && p.savedAt <= now() + 60_000;
+        if (!code || !fresh || (p.source !== 'deep_link' && p.source !== 'manual_code')) {
+          s.removeItem(PENDING_KEY);
+          return null;
+        }
+        return { code, source: p.source, savedAt: p.savedAt };
+      } catch {
+        try {
+          s.removeItem(PENDING_KEY);
+        } catch {
+          /* storage unavailable */
+        }
+        return null;
+      }
+    },
+    save(raw: string, source: ReferralSource): PendingReferral | null {
+      const code = normalizeCode(raw);
+      const s = storage();
+      if (!code || !s) return null;
+      const p = { code, source, savedAt: now() };
+      try {
+        s.setItem(PENDING_KEY, JSON.stringify(p));
+      } catch {
+        return null;
+      }
+      emit(p);
+      return p;
+    },
+    clear() {
+      try {
+        storage()?.removeItem(PENDING_KEY);
+      } catch {
+        /* storage unavailable */
+      }
+      emit(null);
+    },
+  };
+}
+export const pendingReferral = createPendingStore();
+
+/** Whether the pending invitation may be sent now: signed in and past every onboarding gate. */
+export const readyToClaim = (s: { signedIn: boolean; sessionVerified: boolean; profileChecked: boolean; needsProfile: boolean }) =>
+  s.signedIn && s.sessionVerified && s.profileChecked && !s.needsProfile;
+
+/** Same decisions as the app (src/referrals/outcome.ts): final refusals clear the code, temporary ones keep it. */
+export const FINAL_REASONS = new Set(['invalid_code', 'invalid_source', 'code_not_found', 'code_disabled', 'self_referral', 'already_referred', 'outside_window', 'program_paused', 'kingschat_unverified']);
+const FRIENDLY: Record<string, string> = {
+  invalid_code: 'That invitation code isn’t valid, so it wasn’t applied.',
+  code_not_found: 'We couldn’t find that invitation code, so it wasn’t applied.',
+  code_disabled: 'That invitation code is no longer active, so it wasn’t applied.',
+  self_referral: 'You can’t use your own invitation code.',
+  already_referred: 'Your account is already linked to an invitation.',
+  outside_window: 'Invitation codes only apply to accounts created in the last few days, so this one wasn’t applied.',
+  program_paused: 'Invitations are paused at the moment, so this code wasn’t applied.',
+  kingschat_unverified: 'We couldn’t confirm your KingsChat sign-in, so the invitation wasn’t applied.',
+};
+export type ClaimOutcome = { kind: 'qualified' | 'rejected'; clear: true; message: string } | { kind: 'already'; clear: true; message: null } | { kind: 'retry'; clear: false; message: null };
+export function claimOutcome(result: { status?: string } | null, error: { reason?: string; message?: string } | null): ClaimOutcome {
+  if (result?.status === 'qualified') return { kind: 'qualified', clear: true, message: 'Welcome to TOP! Your invitation has been recorded. Thank you for joining.' };
+  if (result?.status === 'already_qualified') return { kind: 'already', clear: true, message: null };
+  const reason = error?.reason ?? '';
+  if (FINAL_REASONS.has(reason)) return { kind: 'rejected', clear: true, message: FRIENDLY[reason] ?? error?.message ?? 'This invitation couldn’t be applied.' };
+  return { kind: 'retry', clear: false, message: null };
+}
+
+/** Invitation text: WhatsApp understands *bold*; other destinations get plain text. */
+export function invitationMessage(code: string, link: string, channel: 'whatsapp' | 'plain' = 'plain'): string {
+  if (channel === 'whatsapp') {
+    return `🙌 Join me on *Testimonies of Praise* (TOP)!\n\nWatch and listen to powerful testimonies, worship with the LoveWorld Singers and join our live broadcasts.\n\nOpen my invitation: ${link}\nOr enter my code *${code}* when you create your account.`;
+  }
+  return `Join me on Testimonies of Praise (TOP)! Watch and listen to powerful testimonies, worship with the LoveWorld Singers and join our live broadcasts.\n\nOpen my invitation: ${link}\nOr enter my code ${code} when you create your account.`;
+}

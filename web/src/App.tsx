@@ -21,6 +21,7 @@ import { HomePage } from './pages/HomePage';
 import { WelcomePage } from './pages/WelcomePage';
 import { DownloadLandingPage } from './pages/DownloadLandingPage';
 import { ReferralLandingPage } from './pages/ReferralLandingPage';
+import { ReferralCoordinator } from './referrals/ReferralCoordinator';
 import { ProfileCompletionPage } from './pages/ProfileCompletionPage';
 import { VerifyCodePage } from './pages/VerifyCodePage';
 import { TourOverlay, TourProvider, useTour } from './tour/tour';
@@ -62,6 +63,7 @@ const ChoirRequestSentPage = named(() => import('./pages/ChoirFeaturePages'), 'C
 const LyricalAnalysisPage = named(() => import('./pages/LyricalAnalysisPage'), 'LyricalAnalysisPage');
 const LyricalAnalysisVideoPage = named(() => import('./pages/LyricalAnalysisVideoPage'), 'LyricalAnalysisVideoPage');
 const FeedbackPage = named(() => import('./pages/FeedbackPage'), 'FeedbackPage');
+const InvitePage = named(() => import('./pages/InvitePage'), 'InvitePage');
 
 function Splash() {
   return (
@@ -206,8 +208,12 @@ function Shell({ route }: { route: Route }) {
           onGoToShare={go({ name: 'share' })}
           onGoToSponsor={go({ name: 'sponsor' })}
           onGoToFeedback={go({ name: 'feedback' })}
+          onGoToInvite={go({ name: 'invite' })}
         />
       );
+      break;
+    case 'invite':
+      page = <InvitePage onBack={() => goBack({ name: 'profile' })} />;
       break;
     case 'search':
       page = <SearchPage onBack={back} onSelectTestimony={(id: string) => navigate({ name: 'testimony', id })} />;
@@ -346,6 +352,8 @@ function AppContent() {
     <>
       <Suspense fallback={<Splash />}>{content}</Suspense>
       <TourOverlay />
+      {/* Applies a saved invitation code once the account is verified and set up (src/referrals). */}
+      <ReferralCoordinator onOpenInvite={() => navigate({ name: 'invite' })} />
     </>
   );
 }

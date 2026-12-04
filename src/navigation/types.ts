@@ -55,6 +55,8 @@ export type RootStackParamList = {
   LyricalAnalysisVideo: { id: string };
   // Feedback & Suggestions
   Feedback: undefined;
+  // Profile > Invite Friends (referral programme)
+  ReferralDashboard: undefined;
 };
 
 declare global {

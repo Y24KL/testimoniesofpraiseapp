@@ -38,6 +38,7 @@ import { ChoirRequestSentScreen } from '@/screens/ChoirRequestSentScreen';
 import { LyricalAnalysisScreen } from '@/screens/LyricalAnalysisScreen';
 import { LyricalAnalysisVideoScreen } from '@/screens/LyricalAnalysisVideoScreen';
 import { FeedbackScreen } from '@/screens/FeedbackScreen';
+import { ReferralDashboardScreen } from '@/screens/ReferralDashboardScreen';
 import { TabNavigator } from './TabNavigator';
 import type { RootStackParamList } from './types';
 
@@ -126,6 +127,7 @@ export function RootNavigator() {
           <Stack.Screen name="LyricalAnalysisVideo" component={LyricalAnalysisVideoScreen} />
           <Stack.Screen name="ChoirRequestSent" component={ChoirRequestSentScreen} options={{ gestureEnabled: false }} />
           <Stack.Screen name="Feedback" component={FeedbackScreen} />
+          <Stack.Screen name="ReferralDashboard" component={ReferralDashboardScreen} />
         </Stack.Group>
       )}
     </Stack.Navigator>

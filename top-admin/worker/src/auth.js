@@ -75,7 +75,26 @@ export async function verifyFirebaseToken(authorization, projectId, fetchImpl = 
   ) {
     throw new AuthError('unauthenticated', 'Sign-in expired. Please sign in again.', 401);
   }
-  return { uid: payload.sub, email: typeof payload.email === 'string' ? payload.email.trim().toLowerCase() : '' };
+  return {
+    uid: payload.sub,
+    email: typeof payload.email === 'string' ? payload.email.trim().toLowerCase() : '',
+    // How this session signed in ("password", "google.com", "custom" for Worker-minted KingsChat tokens, ...).
+    provider: typeof payload.firebase?.sign_in_provider === 'string' ? payload.firebase.sign_in_provider : '',
+    emailVerified: payload.email_verified === true,
+  };
+}
+
+/**
+ * True when the account has passed the Worker's 6-digit email check: a trusted-device record from a verified
+ * code (KV `trust:{uid}:*`), or a verified code record. This is the app's email verification; the Worker
+ * does not set Firebase's emailVerified flag. Used by the referral programme (src/referrals).
+ */
+export async function hasVerifiedEmailCode(env, uid) {
+  if (!env.OTP_KV || typeof uid !== 'string' || !uid) return false;
+  const page = await env.OTP_KV.list({ prefix: `trust:${uid}:`, limit: 1 });
+  if (page.keys.length > 0) return true;
+  const rec = await env.OTP_KV.get(`otp:${uid}`, 'json');
+  return rec?.status === 'verified';
 }
 
 async function hmac(pepper, text) {

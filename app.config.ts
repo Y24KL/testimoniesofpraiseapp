@@ -21,6 +21,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     bundleIdentifier: 'com.testimoniesofpraise.app',
     buildNumber: '11',
     googleServicesFile: process.env.GOOGLE_SERVICE_INFO_PLIST || './GoogleService-Info.plist',
+    // Universal Links for invitations (https://testimoniesofpraiseapp.com/r/{code}). The site must serve
+    // /.well-known/apple-app-site-association for the Team ID + bundle id (docs/REFERRAL_SYSTEM.md).
+    associatedDomains: ['applinks:testimoniesofpraiseapp.com', 'applinks:www.testimoniesofpraiseapp.com'],
     infoPlist: {
       // Scoped ATS: Allows HTTP for live media streams and web views without blanket exemption
       NSAppTransportSecurity: {
@@ -41,6 +44,20 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     googleServicesFile: process.env.GOOGLE_SERVICES_JSON || './google-services.json',
     // Required for expo-notifications foreground banners on Android 13+
     permissions: ['android.permission.POST_NOTIFICATIONS', 'android.permission.VIBRATE'],
+    // Verified App Links for invitations (https://testimoniesofpraiseapp.com/r/{code}). Verification needs
+    // /.well-known/assetlinks.json with the release key's SHA-256 (docs/REFERRAL_SYSTEM.md); until then
+    // Android shows a chooser or opens the website, which offers the code for manual entry.
+    intentFilters: [
+      {
+        action: 'VIEW',
+        autoVerify: true,
+        data: [
+          { scheme: 'https', host: 'testimoniesofpraiseapp.com', pathPrefix: '/r/' },
+          { scheme: 'https', host: 'www.testimoniesofpraiseapp.com', pathPrefix: '/r/' },
+        ],
+        category: ['BROWSABLE', 'DEFAULT'],
+      },
+    ],
   },
   plugins: [
     './plugins/withArm64Only.js',

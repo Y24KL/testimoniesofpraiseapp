@@ -23,6 +23,7 @@ export function memoryStore(initial = {}) {
     if (w.kind !== 'create' && w.kind !== 'set') for (const [k, v] of Object.entries(w.data || {})) setPath(data, k, structuredClone(v));
     for (const r of w.remove || []) delPath(data, r);
     for (const [k, n] of Object.entries(w.inc || {})) setPath(data, k, (Number(getPath(data, k)) || 0) + n);
+    for (const k of w.stamp || []) setPath(data, k, Date.now());
     const version = ver();
     docs.set(key, { data, version });
     return { ok: true, version };
@@ -45,6 +46,24 @@ export function memoryStore(initial = {}) {
     },
     async pageById(col, afterId, limit) {
       return inCol(col).sort((a, b) => (a.id < b.id ? -1 : 1)).filter((d) => !afterId || d.id > afterId).slice(0, limit);
+    },
+    // Same contract as createFirestoreStore.find / count. Dates compare as milliseconds (stored timestamps are ms).
+    async find(col, { where = [], orderBy = [], limit = 50, startAfter } = {}) {
+      const val = (v) => (v instanceof Date ? v.getTime() : v);
+      const field = (d, f) => (f === '__name__' ? d.id : val(getPath(d.data, f)));
+      const test = { '==': (a, b) => a === b, '!=': (a, b) => a !== b, '<': (a, b) => a < b, '<=': (a, b) => a <= b, '>': (a, b) => a > b, '>=': (a, b) => a >= b, in: (a, b) => b.includes(a) };
+      let rows = inCol(col).filter((d) => where.every((w) => { const a = field(d, w.field); return a !== undefined && test[w.op](a, Array.isArray(w.value) ? w.value.map(val) : val(w.value)); }));
+      const cmp = (a, b) => { for (const o of orderBy) { const x = field(a, o.field); const y = field(b, o.field); if (x === y) continue; const r = x < y ? -1 : 1; return o.dir === 'desc' ? -r : r; } return 0; };
+      rows.sort(cmp);
+      if (startAfter) {
+        const cursor = { id: null, data: {} };
+        orderBy.forEach((o, i) => { if (o.field === '__name__') cursor.id = startAfter[i]; else setPath(cursor.data, o.field, val(startAfter[i])); });
+        rows = rows.filter((d) => cmp(d, cursor) > 0);
+      }
+      return rows.slice(0, limit);
+    },
+    async count(col, where = []) {
+      return (await this.find(col, { where, limit: Number.MAX_SAFE_INTEGER })).length;
     },
     async commit(writes, atomic) {
       if (atomic) {

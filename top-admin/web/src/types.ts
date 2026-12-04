@@ -140,5 +140,6 @@ export type Route =
   | { name: 'lyrical' }
   | { name: 'userFeedback' }
   | { name: 'writtenEditor'; id?: string; prefill?: import('./pages/WrittenTestimonyEditor').WrittenPrefill }
+  | { name: 'referrals' }
   | { name: 'data' };
 

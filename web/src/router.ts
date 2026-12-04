@@ -41,7 +41,9 @@ export type Route =
   | { name: 'signin' }
   | { name: 'signup' }
   | { name: 'forgot' }
-  | { name: 'download' };
+  | { name: 'download' }
+  // public invitation landing page (/r/{code}, see src/referral.ts)
+  | { name: 'referral'; code: string };
 
 export const TAB_ROUTES = new Set<Route['name']>(['home', 'testimonies', 'live', 'listen', 'assistant', 'downloads']);
 
@@ -91,6 +93,8 @@ export function parseHash(hash: string): Route {
   if (ly) return { name: 'lyricalVideo', id: ly[1] };
   const c = path.match(/^choir\/([^/?#]+)$/);
   if (c) return { name: 'featuredChoir', id: c[1] };
+  const ref = path.match(/^r\/([^/?#]{1,40})$/);
+  if (ref) return { name: 'referral', code: ref[1] };
   const msg = path.match(/^messages\/([A-Za-z0-9_-]{1,128})$/);
   if (msg) return { name: 'messages', threadId: msg[1] };
   const m = path.match(/^(testimony|audio|article)\/([^/?#]+)$/);
@@ -128,6 +132,8 @@ export function pathFor(route: Route): string {
       return `/article/${encodeURIComponent(route.id)}`;
     case 'notificationSettings':
       return '/settings/notifications';
+    case 'referral':
+      return `/r/${encodeURIComponent(route.code)}`;
     case 'messages':
       return route.threadId ? `/messages/${encodeURIComponent(route.threadId)}` : '/messages';
     default:

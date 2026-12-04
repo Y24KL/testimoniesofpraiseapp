@@ -20,11 +20,12 @@ import { sendTestNotification, testDeliveryStatus, TestInputError } from './noti
 import { lookupAuthUsers, parseSendRequest, sendSupportMessage, SupportInputError } from './support.js';
 import { MAX_ITEMS_PER_REQUEST, suggestTags } from './tags.js';
 import { homeSections } from './recommend.js';
+import { handleReferralRequest, REFERRAL_PREFIX } from './referrals/routes.js';
 
 // Durable Object that counts Praxiom chat requests in progress across the whole account (see praxiomGate.js).
 export { PraxiomConcurrencyGate } from './praxiomGate.js';
 
-export const WORKER_VERSION = '2.12.0';
+export const WORKER_VERSION = '2.13.0';
 
 const json = (body, status, headers) =>
   new Response(JSON.stringify(body), {
@@ -198,6 +199,15 @@ async function handle(request, env) {
       if (e instanceof AuthError) return json({ error: e.message, code: e.code }, e.status, { ...cors, 'Cache-Control': 'no-store' });
       throw e;
     }
+  }
+
+  // ---------------------------------------------------------------------------
+  // REFERRAL & RECOGNITION PROGRAMME (src/referrals). Members and admins call with their Firebase ID token;
+  // /api/referrals/check is public (website landing page) and reveals only whether a code is usable.
+  // ---------------------------------------------------------------------------
+  if (pathname.startsWith(REFERRAL_PREFIX)) {
+    if (origin && !isOriginAllowed) return json({ error: 'Origin not allowed.' }, 403, cors);
+    return handleReferralRequest(request, env, { json, headers: cors, makeStore });
   }
 
   // ---------------------------------------------------------------------------

@@ -1,0 +1,87 @@
+/* Public invitation landing page (/r/{code}). TOP brand: #4B006E, #2E0044, #7A1FA2, #12001C, gold #F5C542. */
+.rl-page {
+  min-height: 100dvh;
+  color: #fff;
+  background:
+    radial-gradient(900px 520px at 12% -10%, rgba(122, 31, 162, 0.55), transparent 60%),
+    radial-gradient(700px 480px at 110% 10%, rgba(245, 197, 66, 0.16), transparent 60%),
+    linear-gradient(180deg, #2e0044 0%, #12001c 70%);
+  padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+  display: flex;
+  justify-content: center;
+}
+.rl-main {
+  width: 100%;
+  max-width: 560px;
+  padding: 32px 0 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.rl-brand { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.rl-logo { width: 84px; height: 84px; object-fit: contain; filter: drop-shadow(0 8px 24px rgba(245, 197, 66, 0.25)); }
+.rl-brand-name { margin: 0; font-weight: 800; letter-spacing: 0.22em; font-size: 13px; color: #f5c542; }
+
+.rl-card {
+  border-radius: 24px;
+  padding: 26px 22px;
+  background: rgba(42, 18, 64, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  text-align: center;
+}
+.rl-card--valid { border-color: rgba(245, 197, 66, 0.45); }
+.rl-card--invalid { border-color: rgba(255, 107, 127, 0.45); }
+.rl-eyebrow { margin: 0 0 8px; font-size: 12px; font-weight: 800; letter-spacing: 0.2em; color: #f5c542; }
+.rl-title { margin: 0 0 10px; font-size: clamp(24px, 6vw, 32px); line-height: 1.15; font-weight: 800; }
+.rl-copy { margin: 0; color: #cdbbdd; font-size: 16px; line-height: 1.5; }
+
+.rl-code-row { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; }
+.rl-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: clamp(24px, 7vw, 30px);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: rgba(18, 0, 28, 0.6);
+  border: 1px dashed rgba(245, 197, 66, 0.55);
+  color: #f5c542;
+  user-select: all;
+}
+.rl-copy-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 46px; padding: 0 18px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.08);
+  color: #fff; font: inherit; font-weight: 700; cursor: pointer;
+}
+.rl-copy-btn:hover { background: rgba(255, 255, 255, 0.14); }
+.rl-copy-btn:focus-visible, .rl-btn:focus-visible { outline: 3px solid #f5c542; outline-offset: 2px; }
+
+.rl-steps { padding: 4px 4px 0; }
+.rl-h2 { margin: 0 0 10px; font-size: 18px; font-weight: 800; }
+.rl-steps ol { margin: 0; padding-left: 22px; display: grid; gap: 10px; color: #e6d7f2; line-height: 1.5; }
+.rl-steps b { color: #fff; }
+.rl-fine { margin: 14px 0 0; color: #9c86b3; font-size: 13px; line-height: 1.5; }
+
+.rl-stores { display: grid; gap: 12px; }
+.rl-btn {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 54px; border-radius: 999px; padding: 0 20px;
+  font-weight: 800; text-decoration: none; letter-spacing: 0.02em;
+}
+.rl-btn--primary { background: linear-gradient(135deg, #ffe08a, #f5c542 50%, #d99a1e); color: #2a0040; box-shadow: 0 10px 28px rgba(245, 197, 66, 0.28); }
+.rl-btn--secondary { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.2); color: #fff; }
+.rl-btn--ghost { color: #cdbbdd; border: 1px solid rgba(255, 255, 255, 0.12); min-height: 48px; font-weight: 700; }
+.rl-note { margin: 0; display: flex; align-items: center; justify-content: center; gap: 8px; color: #cdbbdd; font-size: 14px; text-align: center; }
+
+@media (min-width: 720px) {
+  .rl-main { padding-top: 64px; }
+  .rl-card { padding: 34px 32px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rl-card { animation: rl-in 420ms ease-out both; }
+}
+@keyframes rl-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }

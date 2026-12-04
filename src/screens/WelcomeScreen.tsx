@@ -9,6 +9,8 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { colors, type as t } from '@/constants/theme';
 import { useOnboardingMedia } from '@/hooks/useOnboardingMedia';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { onPendingReferralChange, pendingReferral } from '@/referrals/pending';
+import { ReferralCodeEntry } from '@/referrals/ReferralCodeEntry';
 
 export function WelcomeScreen() {
   const nav = useNavigation();
@@ -17,6 +19,14 @@ export function WelcomeScreen() {
   const [error, setError] = useState<string | null>(null);
   const [kingsChatBusy, setKingsChatBusy] = useState(false);
   const enter = useRef(new Animated.Value(0)).current;
+  // An invitation code saved on this phone (from a link or typed here). It is kept through KingsChat or
+  // email sign-in and applied once the new account is set up (src/referrals/ReferralCoordinator).
+  const [inviteCode, setInviteCode] = useState<string | null>(null);
+  const [entryOpen, setEntryOpen] = useState(false);
+  useEffect(() => {
+    void pendingReferral.read().then((p) => setInviteCode(p?.code ?? null));
+    return onPendingReferralChange((p) => setInviteCode(p?.code ?? null));
+  }, []);
 
   const kingsChat = async () => {
     setError(null);
@@ -71,6 +81,19 @@ export function WelcomeScreen() {
                 Already have an account? <Text style={styles.signInLink}>Sign in</Text>
               </Text>
             </Pressable>
+            <Pressable onPress={() => setEntryOpen(true)} style={styles.signIn} accessibilityRole="button" accessibilityLabel={inviteCode ? `Invitation code ${inviteCode} saved. Change it` : 'Have an invitation code?'}>
+              <Text style={styles.signInText}>
+                {inviteCode ? (
+                  <>
+                    Invitation code <Text style={styles.signInLink}>{inviteCode}</Text> saved
+                  </>
+                ) : (
+                  <>
+                    Have an <Text style={styles.signInLink}>invitation code</Text>?
+                  </>
+                )}
+              </Text>
+            </Pressable>
             {error ? (
               <Text style={styles.error} accessibilityRole="alert">
                 {error}
@@ -80,6 +103,7 @@ export function WelcomeScreen() {
           </Animated.View>
         </ScrollView>
       </SafeAreaView>
+      <ReferralCodeEntry visible={entryOpen} onClose={() => setEntryOpen(false)} where="welcome" />
     </View>
   );
 }

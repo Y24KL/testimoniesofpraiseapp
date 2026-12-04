@@ -909,3 +909,12 @@ textarea.body-input { font-family: inherit; line-height: 1.65; font-size: 15px; 
 .stage.bad { border-color: rgba(255, 107, 127, 0.5); }
 .stage.bad > svg { color: var(--danger); }
 .stage.pending > svg { color: var(--accent); }
+
+/* ---------------------------------------------------------------- referrals trend (Growth > Referrals) */
+.trend { display: flex; align-items: flex-end; gap: 3px; height: 160px; padding: 8px 2px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+.trend-col { flex: 1; height: 100%; display: flex; align-items: flex-end; }
+.trend-bar { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--gradient-gold); box-shadow: 0 0 12px rgba(245, 197, 66, 0.25); transform-origin: bottom; animation: grow-y 600ms var(--ease) both; }
+.trend-col:hover .trend-bar { filter: brightness(1.15); }
+.trend-axis { display: flex; justify-content: space-between; margin-top: 8px; }
+@keyframes grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .trend-bar { animation: none; } }

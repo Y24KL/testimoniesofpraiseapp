@@ -20,6 +20,7 @@ import { colors, gradients } from './theme';
 import { HomePage } from './pages/HomePage';
 import { WelcomePage } from './pages/WelcomePage';
 import { DownloadLandingPage } from './pages/DownloadLandingPage';
+import { ReferralLandingPage } from './pages/ReferralLandingPage';
 import { ProfileCompletionPage } from './pages/ProfileCompletionPage';
 import { VerifyCodePage } from './pages/VerifyCodePage';
 import { TourOverlay, TourProvider, useTour } from './tour/tour';
@@ -328,6 +329,8 @@ function AppContent() {
 
   // The download landing page is public and never waits for sign-in.
   if (route.name === 'download') return <DownloadLandingPage />;
+  // So is the invitation landing page (/r/{code}).
+  if (route.name === 'referral') return <ReferralLandingPage code={route.code} />;
   // Wait for the signed-in user's profile status too, so the app never flashes before the form.
   if (initializing || !profileChecked) return <Splash />;
 

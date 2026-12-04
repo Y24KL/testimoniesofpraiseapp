@@ -809,5 +809,49 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
 
+    // =====================================================================
+    // REFERRAL & RECOGNITION PROGRAMME (docs/REFERRAL_SYSTEM.md)
+    // Every referral document is written only by the Worker with the service account, after it has
+    // verified the caller's Firebase ID token. No client can create codes, change counts, award badges or
+    // rewrite a referral. Members read only their own records; admins read everything for the portal.
+    // There are no list rules for members: collection-wide reads are refused.
+    // =====================================================================
+    match /referralProfiles/{uid} {
+      allow get: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+
+    // A code's owner is private: members never read codes directly (the Worker answers "is this code usable?").
+    match /referralCodes/{code} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // One document per new member, keyed by the new member's uid. Readable by that member and by admins.
+    match /referrals/{referredUid} {
+      allow get: if isAdmin() || (signedIn() && request.auth.uid == referredUid);
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+
+    match /referralBadgeAwards/{awardId} {
+      allow get: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+
+    match /referralAuditLog/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // Programme switch, eligibility window and badge definitions. Changed only through the Worker, which
+    // validates the change and writes an audit record; signed-in members may read it.
+    match /settings/referralProgram {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
   }
 }

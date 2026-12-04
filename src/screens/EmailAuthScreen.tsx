@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -14,6 +14,9 @@ import { colors, type as t } from '@/constants/theme';
 import type { RootStackParamList } from '@/navigation/types';
 import { authMessage } from '@/utils/errors';
 import { PASSWORD_RULES, isStrongPassword, isValidEmail } from '@/utils/password';
+import { track } from '@/analytics';
+import { normalizeReferralCode } from '@/referrals/code';
+import { pendingReferral, type ReferralSource } from '@/referrals/pending';
 
 export function EmailAuthScreen() {
   const nav = useNavigation();
@@ -30,6 +33,17 @@ export function EmailAuthScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  // Optional invitation code, pre-filled from an invitation link opened earlier on this phone.
+  const [inviteCode, setInviteCode] = useState('');
+  const [inviteSource, setInviteSource] = useState<{ code: string; source: ReferralSource } | null>(null);
+  useEffect(() => {
+    void pendingReferral.read().then((p) => {
+      if (!p) return;
+      setInviteSource({ code: p.code, source: p.source });
+      setInviteCode((v) => v || p.code);
+    });
+  }, []);
+  const inviteError = submitted && inviteCode.trim() && !normalizeReferralCode(inviteCode) ? 'Codes look like TOP-7K9M2QX. Fix it or clear the field.' : undefined;
 
   const signup = mode === 'signup';
   // Inline profile errors appear after the first attempt to submit.
@@ -49,13 +63,24 @@ export function EmailAuthScreen() {
       profile = checked.value;
       if (!isStrongPassword(password)) return setError('Your password does not meet the requirements below.');
       if (password !== confirm) return setError('Passwords do not match.'); // account is NOT created
+      if (inviteCode.trim() && !normalizeReferralCode(inviteCode)) return setError('That invitation code doesn’t look right. Codes look like TOP-7K9M2QX.');
     } else if (!password) {
       return setError('Please enter your password.');
     }
     setBusy(true);
     try {
-      if (signup) await register(fullName, email, password, profile);
-      else await signInWithEmail(email, password);
+      if (signup) {
+        // Saved before the account exists: it is applied after the email code and profile (src/referrals).
+        const code = normalizeReferralCode(inviteCode);
+        if (code) {
+          const source: ReferralSource = inviteSource?.code === code ? inviteSource.source : 'manual_code';
+          await pendingReferral.save(code, source).catch(() => undefined);
+          track('referral_code_applied', { source, where: 'signup' });
+        } else if (inviteSource) {
+          await pendingReferral.clear(); // the person removed the code from the form
+        }
+        await register(fullName, email, password, profile);
+      } else await signInWithEmail(email, password);
       // Navigation happens automatically when the auth state changes.
     } catch (e) {
       setError(authMessage(e));
@@ -110,6 +135,17 @@ export function EmailAuthScreen() {
                   );
                 })}
               </View>
+              <TextField
+                label="Invitation code (optional)"
+                value={inviteCode}
+                onChangeText={(v) => setInviteCode(v.toUpperCase())}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                placeholder="TOP-7K9M2QX"
+                maxLength={14}
+                error={inviteError}
+                accessibilityHint="If a TOP member invited you, enter their code"
+              />
             </>
           ) : (
             <Pressable onPress={() => nav.navigate('ForgotPassword')} accessibilityRole="button" style={{ alignSelf: 'flex-end' }} hitSlop={10}>

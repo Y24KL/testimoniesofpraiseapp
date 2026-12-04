@@ -19,6 +19,7 @@ import { RootNavigator } from '@/navigation/RootNavigator';
 import { usePushLifecycle } from '@/notifications/usePushLifecycle';
 import { VoiceoverProvider, useVoiceover } from '@/voiceover/VoiceoverProvider';
 import { TutorialOverlay } from '@/voiceover/TutorialOverlay';
+import { ReferralCoordinator } from '@/referrals/ReferralCoordinator';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -72,13 +73,22 @@ function Shell() {
     if (ready) track('app_open', { signedIn: !!user });
   }, [ready, user]);
 
-  if (!ready) return <LoadingPraise />;
+  // The referral coordinator runs from the first frame so invitation links are saved even while loading.
+  if (!ready) {
+    return (
+      <>
+        <LoadingPraise />
+        <ReferralCoordinator ready={false} />
+      </>
+    );
+  }
   return (
     <NavigationContainer ref={navigationRef} theme={theme} linking={linking}>
       <DrawerProvider>
         <RootNavigator />
         <AppDrawer />
         <TutorialOverlay />
+        <ReferralCoordinator ready />
       </DrawerProvider>
     </NavigationContainer>
   );

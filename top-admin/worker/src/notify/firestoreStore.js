@@ -75,6 +75,7 @@ function nest(flat) {
   }
   return out;
 }
+var OPS = { "==": "EQUAL", "!=": "NOT_EQUAL", "<": "LESS_THAN", "<=": "LESS_THAN_OR_EQUAL", ">": "GREATER_THAN", ">=": "GREATER_THAN_OR_EQUAL", in: "IN" };
 function createFirestoreStore({ projectId, getToken, fetchFn = fetch }) {
   const root = `projects/${projectId}/databases/(default)/documents`;
   const base = `https://firestore.googleapis.com/v1/${root}`;
@@ -115,7 +116,10 @@ function createFirestoreStore({ projectId, getToken, fetchFn = fetch }) {
       out.updateMask = { fieldPaths: [...Object.keys(w.data || {}), ...w.remove || []].map(fieldPath) };
     }
     const inc = Object.entries(w.inc || {}).filter(([, n]) => n !== 0);
-    if (inc.length) out.updateTransforms = inc.map(([p, n]) => ({ fieldPath: fieldPath(p), increment: toValue(n) }));
+    const transforms = inc.map(([p, n]) => ({ fieldPath: fieldPath(p), increment: toValue(n) }));
+    // stamp: fields set to the server's commit time (Firestore REQUEST_TIME), never a client clock.
+    for (const p of w.stamp || []) transforms.push({ fieldPath: fieldPath(p), setToServerValue: "REQUEST_TIME" });
+    if (transforms.length) out.updateTransforms = transforms;
     if (w.kind === "create" || w.ifVersion === null) out.currentDocument = { exists: false };
     else if (typeof w.ifVersion === "string") out.currentDocument = { updateTime: w.ifVersion };
     else if (w.kind === "update") out.currentDocument = { exists: true };
@@ -163,6 +167,31 @@ function createFirestoreStore({ projectId, getToken, fetchFn = fetch }) {
         ...afterId ? { startAt: { values: [{ referenceValue: name(col, afterId) }], before: false } } : {},
         limit
       });
+    },
+    /**
+     * General query: where [{ field, op, value }] (op: ==, !=, <, <=, >, >=, in), orderBy [{ field, dir }],
+     * limit, and startAfter (values for each orderBy field, e.g. [Date, docId] with __name__ last).
+     */
+    find(col, { where = [], orderBy = [], limit = 50, startAfter } = {}) {
+      const filters = where.map((f) => ({ fieldFilter: { field: { fieldPath: f.field }, op: OPS[f.op], value: toValue(f.value) } }));
+      const sq = { limit };
+      if (filters.length === 1) sq.where = filters[0];
+      else if (filters.length > 1) sq.where = { compositeFilter: { op: "AND", filters } };
+      if (orderBy.length) sq.orderBy = orderBy.map((o) => ({ field: { fieldPath: o.field }, direction: o.dir === "desc" ? "DESCENDING" : "ASCENDING" }));
+      if (startAfter) sq.startAt = { values: startAfter.map((v, i) => (orderBy[i]?.field === "__name__" ? { referenceValue: name(col, v) } : toValue(v))), before: false };
+      return query(col, sq);
+    },
+    /** Server-side count (runAggregationQuery); one read per 1,000 documents matched. */
+    async count(col, where = []) {
+      const { parent, collectionId } = parentOf(col);
+      const filters = where.map((f) => ({ fieldFilter: { field: { fieldPath: f.field }, op: OPS[f.op], value: toValue(f.value) } }));
+      const sq = { from: [{ collectionId }] };
+      if (filters.length === 1) sq.where = filters[0];
+      else if (filters.length > 1) sq.where = { compositeFilter: { op: "AND", filters } };
+      const r = await call(`${parent}:runAggregationQuery`, { structuredAggregationQuery: { structuredQuery: sq, aggregations: [{ alias: "n", count: {} }] } });
+      if (!r.ok) throw new Error(`Firestore count on ${col} failed (${r.status}): ${r.text.slice(0, 200)}`);
+      const v = (r.json || []).find((x) => x.result)?.result?.aggregateFields?.n;
+      return v ? Number(v.integerValue ?? 0) : 0;
     },
     async commit(writes, atomic) {
       if (!writes.length) return [];

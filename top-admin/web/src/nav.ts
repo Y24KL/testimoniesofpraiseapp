@@ -60,6 +60,7 @@ export const NAV: NavGroup[] = [
       { name: 'messages', label: 'User Communication', icon: 'messageSquare', count: 'support' },
     ],
   },
+  { title: 'Growth', items: [{ name: 'referrals', label: 'Referrals', icon: 'userPlus' }] },
   { title: 'System', items: [{ name: 'data', label: 'Data Management', icon: 'database' }] },
 ];
 

@@ -39,6 +39,7 @@ import { LyricalAnalysisScreen } from '@/screens/LyricalAnalysisScreen';
 import { LyricalAnalysisVideoScreen } from '@/screens/LyricalAnalysisVideoScreen';
 import { FeedbackScreen } from '@/screens/FeedbackScreen';
 import { ReferralDashboardScreen } from '@/screens/ReferralDashboardScreen';
+import { PraxiomMemoryScreen } from '@/screens/PraxiomMemoryScreen';
 import { TabNavigator } from './TabNavigator';
 import type { RootStackParamList } from './types';
 
@@ -128,6 +129,7 @@ export function RootNavigator() {
           <Stack.Screen name="ChoirRequestSent" component={ChoirRequestSentScreen} options={{ gestureEnabled: false }} />
           <Stack.Screen name="Feedback" component={FeedbackScreen} />
           <Stack.Screen name="ReferralDashboard" component={ReferralDashboardScreen} />
+          <Stack.Screen name="PraxiomMemory" component={PraxiomMemoryScreen} />
         </Stack.Group>
       )}
     </Stack.Navigator>

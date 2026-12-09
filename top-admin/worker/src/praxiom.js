@@ -133,15 +133,186 @@ export async function praxiomChat(env, { messages, tools, maxTokens = 700, tempe
  * The last chunk before [DONE] carries usage and an empty choices list.
  */
 export function parseStreamLine(line) {
-  if (!line.startsWith('data:')) return null;
+  const chunk = parseStreamChunk(line);
+  return chunk && { done: chunk.done, text: chunk.text, usage: chunk.usage };
+}
+
+/**
+ * Like parseStreamLine, plus the pieces a tool-calling turn streams: `toolCalls` (fragments in the OpenAI delta
+ * format: { index, id?, function: { name?, arguments? } }) and `finishReason`.
+ */
+export function parseStreamChunk(line) {
+  if (typeof line !== 'string' || !line.startsWith('data:')) return null;
   const payload = line.slice(5).trim();
-  if (payload === '[DONE]') return { done: true, text: '', usage: null };
+  if (payload === '[DONE]') return { done: true, text: '', usage: null, toolCalls: [], finishReason: null };
   let chunk;
   try {
     chunk = JSON.parse(payload);
   } catch {
     return null;
   }
-  const text = chunk?.choices?.[0]?.delta?.content;
-  return { done: false, text: typeof text === 'string' ? text : '', usage: chunk?.usage || null };
+  const choice = chunk?.choices?.[0];
+  const text = choice?.delta?.content;
+  return {
+    done: false,
+    text: typeof text === 'string' ? text : '',
+    usage: chunk?.usage || null,
+    toolCalls: Array.isArray(choice?.delta?.tool_calls) ? choice.delta.tool_calls : [],
+    finishReason: typeof choice?.finish_reason === 'string' ? choice.finish_reason : null,
+  };
+}
+
+/** Joins streamed tool-call fragments (by index) into complete tool calls, in order. */
+export function mergeToolCallDeltas(acc, deltas) {
+  for (const d of deltas) {
+    const index = Number.isInteger(d?.index) ? d.index : acc.length;
+    const call = (acc[index] ||= { id: '', type: 'function', function: { name: '', arguments: '' } });
+    if (typeof d.id === 'string' && d.id) call.id = d.id;
+    if (typeof d.function?.name === 'string') call.function.name += d.function.name;
+    if (typeof d.function?.arguments === 'string') call.function.arguments += d.function.arguments;
+  }
+  return acc;
+}
+
+export const STREAM_IDLE_MS = 20000;
+/** Under the gate's 40 s lease, so a streaming call never outlives its slot. */
+export const STREAM_TOTAL_MS = 35000;
+
+/**
+ * One streaming chat turn. `onText(delta)` is called as text arrives. Returns the same shape as praxiomChat
+ * ({ text, toolCalls, finishReason, usage }), so the assistant loop treats both alike.
+ *  - The gate slot is held until the stream has been read to the end (not just until the headers arrive).
+ *  - Timeouts: no data for STREAM_IDLE_MS, or longer than STREAM_TOTAL_MS overall.
+ *  - `signal` (the client went away) aborts the upstream request at once.
+ *  - Transient failures are retried only before any text has been passed on, so nothing is shown twice.
+ *  - If Praxiom answers with plain JSON instead of a stream, that answer is passed on whole.
+ */
+export async function praxiomChatStream(env, { messages, tools, maxTokens = 700, temperature = 0.3 }, options = {}) {
+  const { fetchFn = fetch, signal, onText = () => {}, sleep = defaultSleep, idleMs = STREAM_IDLE_MS, totalMs = STREAM_TOTAL_MS } = options;
+  const maxAttempts = options.maxAttempts ?? PRAXIOM_MAX_ATTEMPTS;
+  const budgetMs = options.budgetMs ?? PRAXIOM_RETRY_BUDGET_MS;
+  const body = {
+    messages,
+    max_tokens: maxTokens,
+    temperature,
+    stream: true,
+    stream_options: { include_usage: true },
+    ...(tools?.length ? { tools } : {}),
+  };
+  const started = Date.now();
+  for (let attempt = 1; ; attempt += 1) {
+    let sentText = false;
+    try {
+      return await streamOnce(env, body, {
+        fetchFn,
+        signal,
+        sleep,
+        idleMs,
+        totalMs,
+        onText: (t) => {
+          sentText = true;
+          onText(t);
+        },
+      });
+    } catch (error) {
+      if (sentText || signal?.aborted) throw error;
+      const decision = retryDecision(error, { attempt, maxAttempts, elapsedMs: Date.now() - started, budgetMs });
+      if (!decision.retry) throw error;
+      await sleep(decision.waitMs);
+    }
+  }
+}
+
+async function streamOnce(env, body, { fetchFn, signal, sleep, idleMs, totalMs, onText }) {
+  if (!env.PRAXIOM_API_KEY) {
+    throw new AIEndpointError(503, 'assistant_not_configured', 'The assistant is not available right now.');
+  }
+  if (signal?.aborted) throw new AIEndpointError(499, 'client_closed', 'Stopped.');
+  const slot = await acquireChatSlot(env, crypto.randomUUID(), { sleep });
+  const controller = new AbortController();
+  let reason = null;
+  let reader = null;
+  // Aborting the request also cancels a read that is waiting, so a silent stream cannot hang the Worker.
+  const abort = (why) => {
+    if (!reason) reason = why;
+    controller.abort();
+    reader?.cancel().catch(() => undefined);
+  };
+  const total = setTimeout(() => abort('timeout'), totalMs);
+  let idle = setTimeout(() => abort('timeout'), idleMs);
+  const bump = () => {
+    clearTimeout(idle);
+    idle = setTimeout(() => abort('timeout'), idleMs);
+  };
+  const onClientAbort = () => abort('client');
+  if (signal) signal.addEventListener('abort', onClientAbort, { once: true });
+  try {
+    const response = await fetchFn(`${PRAXIOM_BASE_URL}/chat/completions`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${env.PRAXIOM_API_KEY}`, 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+      body: JSON.stringify({ ...body, model: PRAXIOM_MODEL }),
+      signal: controller.signal,
+    });
+    if (!response.ok) throw await praxiomError(response);
+
+    // Not a stream: pass the whole answer on in one piece.
+    const type = response.headers?.get?.('Content-Type') || '';
+    if (!type.includes('text/event-stream') || !response.body) {
+      const data = await response.json();
+      const message = data?.choices?.[0]?.message;
+      if (!message) throw new AIEndpointError(502, 'empty_answer', 'The assistant did not return an answer. Please try again.');
+      const text = typeof message.content === 'string' ? message.content.trim() : '';
+      const toolCalls = Array.isArray(message.tool_calls) ? message.tool_calls : [];
+      if (text && toolCalls.length === 0) onText(text);
+      return { text, toolCalls, finishReason: data.choices[0].finish_reason || null, usage: data.usage || null };
+    }
+
+    reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let text = '';
+    let finishReason = null;
+    let usage = null;
+    const toolCalls = [];
+    let done = false;
+    while (!done) {
+      const { value, done: ended } = await reader.read();
+      if (ended) break;
+      bump();
+      buffer += decoder.decode(value, { stream: true });
+      let nl;
+      while ((nl = buffer.indexOf('\n')) >= 0) {
+        const line = buffer.slice(0, nl).replace(/\r$/, '');
+        buffer = buffer.slice(nl + 1);
+        const chunk = parseStreamChunk(line);
+        if (!chunk) continue;
+        if (chunk.done) {
+          done = true;
+          break;
+        }
+        if (chunk.usage) usage = chunk.usage;
+        if (chunk.finishReason) finishReason = chunk.finishReason;
+        if (chunk.toolCalls.length) mergeToolCallDeltas(toolCalls, chunk.toolCalls);
+        if (chunk.text) {
+          text += chunk.text;
+          onText(chunk.text);
+        }
+      }
+    }
+    if (reason) throw new DOMException('aborted', 'AbortError');
+    if (done) await reader.cancel().catch(() => undefined);
+    return { text: text.trim(), toolCalls: toolCalls.filter((c) => c && c.function.name), finishReason, usage };
+  } catch (error) {
+    if (error instanceof AIEndpointError) throw error;
+    if (reason === 'client') throw new AIEndpointError(499, 'client_closed', 'Stopped.');
+    if (reason === 'timeout' || error?.name === 'AbortError') {
+      throw new AIEndpointError(504, 'provider_timeout', 'The assistant took too long. Please try again.');
+    }
+    throw new AIEndpointError(502, 'provider_unavailable', 'The assistant is temporarily unavailable.');
+  } finally {
+    clearTimeout(total);
+    clearTimeout(idle);
+    if (signal) signal.removeEventListener('abort', onClientAbort);
+    await slot.release();
+  }
 }

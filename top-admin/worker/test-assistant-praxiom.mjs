@@ -2,6 +2,11 @@ import assert from 'node:assert/strict';
 import { runAssistant, TOOLS } from './src/assistant.js';
 import { AIEndpointError } from './src/ai.js';
 
+// Tests never reach the network: anything not faked fails at once (and is handled as an unavailable read).
+globalThis.fetch = async (url) => {
+  throw new Error(`no network in tests: ${url}`);
+};
+
 const store = new Map();
 const env = {
   PRAXIOM_API_KEY: 'px_live_test_key',
@@ -14,7 +19,24 @@ const env = {
 const json = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 
 // Tools offered to Praxiom: no web search, and only read tools plus open_screen.
-assert.deepEqual(TOOLS.map((t) => t.function.name).sort(), ['get_live_status', 'list_recent', 'open_screen', 'search_articles', 'search_clips', 'search_lyrical', 'search_testimonies']);
+assert.deepEqual(TOOLS.map((t) => t.function.name).sort(), [
+  'get_continue_watching',
+  'get_item_details',
+  'get_live_status',
+  'get_my_interests',
+  'get_recommendations',
+  'get_saved',
+  'list_recent',
+  'open_screen',
+  'remember_preference',
+  'search_articles',
+  'search_clips',
+  'search_everything',
+  'search_lyrical',
+  'search_singers',
+  'search_testimonies',
+  'search_written',
+]);
 
 // Turn 1: the model asks to search testimonies. Turn 2: it answers from the results.
 const sent = [];

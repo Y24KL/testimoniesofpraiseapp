@@ -22,6 +22,10 @@ export interface StoredTurn {
   navigate?: string | null;
   /** Verified cards from the app's own content. Older saved chats have none. */
   cards?: AssistantReply['cards'];
+  /** The answer did not finish: the person pressed Stop, or the connection was lost. The text is partial. */
+  interrupted?: 'stopped' | 'lost';
+  /** A preference Praxiom offered to remember, and what the person chose. */
+  memoryProposal?: { text: string; state: 'pending' | 'saved' | 'declined' };
 }
 
 export interface Conversation {

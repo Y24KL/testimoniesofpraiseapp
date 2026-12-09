@@ -228,7 +228,7 @@ export async function pruneHistory(uid: string): Promise<number> {
 
 /**
  * Deletes everything personal for this person: saved items, collections, listening history, their activity
- * records and their discovery settings. Called before the account is deleted. Every query is filtered to this
+ * records, their discovery settings and their Praxiom memory. Called before the account is deleted. Every query is filtered to this
  * person, which the owner-only rules require. Batches stay under the Firestore limit of 500.
  */
 export async function clearPersonalData(uid: string): Promise<number> {
@@ -243,10 +243,12 @@ export async function clearPersonalData(uid: string): Promise<number> {
     const refs = (await getDocs(q)).docs.map((d) => d.ref);
     removed += await deleteRefs(refs);
   }
-  const discovery = doc(db, 'users', uid, 'private', 'discovery');
-  if ((await getDoc(discovery)).exists()) {
-    await deleteDoc(discovery);
-    removed += 1;
+  for (const name of ['discovery', 'praxiomMemory']) {
+    const ref = doc(db, 'users', uid, 'private', name);
+    if ((await getDoc(ref)).exists()) {
+      await deleteDoc(ref);
+      removed += 1;
+    }
   }
   return removed;
 }

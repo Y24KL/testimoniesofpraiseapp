@@ -10,6 +10,11 @@ import { runAssistant, validateToolCall, ASSISTANT_SCREENS, MAX_TOOL_CALLS, TOOL
 import { cleanText, deepLink, makeCard, queryTerms, rankByQuery, recentPublished, searchLyrical, liveStatus, MAX_CARDS } from './src/assistantData.js';
 import { AIEndpointError } from './src/ai.js';
 
+// Tests never reach the network: anything not faked fails at once (and is handled as an unavailable read).
+globalThis.fetch = async (url) => {
+  throw new Error(`no network in tests: ${url}`);
+};
+
 let passed = 0;
 const test = async (name, fn) => {
   await fn();
@@ -266,7 +271,7 @@ await test('a screen the model asks for is returned for the app to check', async
 await test('the answer keeps the fields that older app builds read', async () => {
   const { fetchFn } = scripted([() => textTurn('Hello.')]);
   const r = await runAssistant(env, AUTH, 'u', ask('Hi'), deps({ fetchFn }));
-  assert.deepEqual(Object.keys(r).sort(), ['cards', 'clips', 'navigate', 'reply', 'sources', 'testimonies']);
+  assert.deepEqual(Object.keys(r).sort(), ['cards', 'clips', 'memoryProposal', 'navigate', 'reply', 'sources', 'testimonies']);
   assert.deepEqual(r.sources, []);
 });
 

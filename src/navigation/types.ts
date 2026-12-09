@@ -57,6 +57,7 @@ export type RootStackParamList = {
   Feedback: undefined;
   // Profile > Invite Friends (referral programme)
   ReferralDashboard: undefined;
+  PraxiomMemory: undefined;
 };
 
 declare global {

@@ -107,6 +107,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         },
       },
     ],
+    // Praxiom voice: the microphone (RECORD_AUDIO / NSMicrophoneUsageDescription) and speech recognition, used only
+    // after the person taps the chat's mic button. Answers are read aloud with expo-speech (no permission needed).
+    [
+      'expo-speech-recognition',
+      {
+        microphonePermission: 'Testimonies of Praise uses the microphone only when you tap the mic to ask Praxiom a question by voice.',
+        speechRecognitionPermission: 'Testimonies of Praise turns your spoken question into text for Praxiom. It listens only after you tap the mic.',
+      },
+    ],
     [
       'expo-notifications',
       {

@@ -39,11 +39,22 @@ ok('each card opens its own screen, and a clip opens at its moment', () => {
   assert.deepEqual(cardTarget({ ...good, kind: 'testimony', id: 't1' }), { screen: 'TestimonyDetails', params: { id: 't1' } });
   assert.deepEqual(cardTarget({ ...good, kind: 'clip', id: 't1', startSec: 90 }), { screen: 'TestimonyDetails', params: { id: 't1', startAt: 90 } });
   assert.deepEqual(cardTarget({ ...good, kind: 'live', id: 'live' }), { screen: 'Live' });
+  assert.deepEqual(cardTarget({ ...good, kind: 'written', id: 'w1' }), { screen: 'WrittenTestimony', params: { id: 'w1' } });
+  assert.deepEqual(cardTarget({ ...good, kind: 'singers', id: 's1' }), { screen: 'LoveworldSingerVideo', params: { id: 's1' } });
+});
+
+ok('the app opens exactly the screens the Worker may suggest', () => {
+  const worker = readFileSync(new URL('../top-admin/worker/src/assistant.js', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/ai/assistant.ts', import.meta.url), 'utf8');
+  const workerScreens = JSON.parse(worker.match(/ASSISTANT_SCREENS = (\[[^\]]+\])/)[1].replace(/'/g, '"')).sort();
+  const block = app.match(/ASSISTANT_TARGETS[^=]*= \{([\s\S]*?)\n\};/)[1];
+  const appScreens = [...block.matchAll(/^\s+(\w+): \{/gm)].map((m) => m[1]).sort();
+  assert.deepEqual(appScreens, workerScreens);
 });
 
 ok('every deep link the assistant uses is a route the app has', () => {
   const linking = readFileSync(new URL('../src/navigation/linking.ts', import.meta.url), 'utf8');
-  for (const path of ['live', 'testimony/:id', 'lyrical/:id', 'article/:id']) {
+  for (const path of ['live', 'testimony/:id', 'lyrical/:id', 'article/:id', 'written/:id', 'singers/:id']) {
     assert.ok(linking.includes(`'${path}'`), `route ${path} exists`);
   }
 });

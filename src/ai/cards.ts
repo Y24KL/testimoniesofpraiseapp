@@ -2,7 +2,7 @@
  * Verified content cards from the assistant. The Worker builds them only from records it read with the person's
  * own token, so the app only checks their shape and routes them. A card that does not match is dropped.
  */
-export const CARD_KINDS = ['testimony', 'clip', 'lyrical', 'article', 'live'] as const;
+export const CARD_KINDS = ['testimony', 'clip', 'lyrical', 'article', 'live', 'written', 'singers'] as const;
 export type CardKind = (typeof CARD_KINDS)[number];
 
 export interface AssistantCard {
@@ -49,6 +49,8 @@ export type CardTarget =
   | { screen: 'TestimonyDetails'; params: { id: string; startAt?: number } }
   | { screen: 'LyricalAnalysisVideo'; params: { id: string } }
   | { screen: 'ArticleDetails'; params: { id: string } }
+  | { screen: 'WrittenTestimony'; params: { id: string } }
+  | { screen: 'LoveworldSingerVideo'; params: { id: string } }
   | { screen: 'Live' };
 
 /** Where a card opens inside the app. Uses the card's kind and id, never the link text. */
@@ -62,6 +64,10 @@ export function cardTarget(card: AssistantCard): CardTarget {
       return { screen: 'LyricalAnalysisVideo', params: { id: card.id } };
     case 'article':
       return { screen: 'ArticleDetails', params: { id: card.id } };
+    case 'written':
+      return { screen: 'WrittenTestimony', params: { id: card.id } };
+    case 'singers':
+      return { screen: 'LoveworldSingerVideo', params: { id: card.id } };
     case 'live':
       return { screen: 'Live' };
   }

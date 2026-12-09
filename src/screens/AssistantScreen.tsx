@@ -254,7 +254,7 @@ export function AssistantScreen() {
   };
 
   const deleteChat = (c: Conversation) => {
-    Alert.alert('Delete this chat?', `“${c.title}” will be removed from this device.`, [
+    Alert.alert('Delete this chat?', `“${c.title}” will be removed from your account on all your devices.`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -373,7 +373,7 @@ export function AssistantScreen() {
             <FormattedReply text={item.content} />
           )}
 
-          {item.testimonies && item.testimonies.length > 0 ? (
+          {!item.cards?.length && item.testimonies && item.testimonies.length > 0 ? (
             <View style={{ gap: 6, marginTop: 8 }}>
               <Text style={styles.label}>From the app</Text>
               {item.testimonies.map((tm) => (
@@ -385,7 +385,7 @@ export function AssistantScreen() {
             </View>
           ) : null}
 
-          {item.clips && item.clips.length > 0 ? (
+          {!item.cards?.length && item.clips && item.clips.length > 0 ? (
             <View style={{ gap: 6, marginTop: 8 }}>
               <Text style={styles.label}>Moments in videos</Text>
               {item.clips.map((c) => (
@@ -488,7 +488,7 @@ export function AssistantScreen() {
       <View style={styles.status}>
         <View style={[styles.dot, busy && { backgroundColor: colors.accent }]} />
         <Text style={styles.statusText}>{busy ? 'Thinking…' : 'Ready'}</Text>
-        {uid ? <Text style={styles.storage}>Chats are saved on this device only.</Text> : null}
+        {uid ? <Text style={styles.storage}>Chats are saved to your account.</Text> : null}
       </View>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -566,7 +566,7 @@ export function AssistantScreen() {
           </View>
           <ScrollView contentContainerStyle={styles.historyList}>
             {groups.length === 0 ? (
-              <Text style={styles.empty}>{uid ? 'No saved chats yet. Ask a question to start one.' : 'Sign in to save your chats on this device.'}</Text>
+              <Text style={styles.empty}>{uid ? 'No saved chats yet. Ask a question to start one.' : 'Sign in to save your chats.'}</Text>
             ) : null}
             {groups.map((group) => (
               <View key={group.label} style={{ gap: 8 }}>
@@ -614,7 +614,7 @@ export function AssistantScreen() {
               </View>
             ))}
             <Text style={styles.privacy}>
-              Chats are kept on this device, for this account only. They are not synced to other devices yet.
+              Chats are saved to your account, so they appear on every device you sign in on. Only you can see them.
             </Text>
           </ScrollView>
         </Screen>

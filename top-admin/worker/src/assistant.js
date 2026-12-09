@@ -226,7 +226,20 @@ export async function runAssistant(env, authorization, uid, rawMessages, deps = 
   throw new AIEndpointError(502, 'too_many_steps', 'That took too many steps. Please ask in a simpler way.');
 }
 
+/**
+ * Runs one validated tool. A failing read (search unavailable, permission denied, timeout) never ends the whole
+ * answer: the model gets `{ error: 'tool_unavailable' }` and is told by the system prompt to say so plainly.
+ */
 async function runTool(checked, ctx) {
+  try {
+    return await runToolUnsafe(checked, ctx);
+  } catch (e) {
+    console.error('[assistant] tool failed', checked?.name, e?.code || e?.status || e?.name || 'error');
+    return { error: e?.code === 'firestore_search_denied' ? 'not_permitted' : 'tool_unavailable' };
+  }
+}
+
+async function runToolUnsafe(checked, ctx) {
   if (!checked.ok) return { error: checked.reason };
   const { data, addCard, setTestimonies, setClips, setNavigate } = ctx;
   switch (checked.name) {

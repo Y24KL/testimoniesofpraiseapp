@@ -14,7 +14,21 @@ const env = {
 const json = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 
 // Tools offered to Praxiom: no web search, and only read tools plus open_screen.
-assert.deepEqual(TOOLS.map((t) => t.function.name).sort(), ['get_live_status', 'list_recent', 'open_screen', 'search_articles', 'search_clips', 'search_lyrical', 'search_testimonies']);
+assert.deepEqual(TOOLS.map((t) => t.function.name).sort(), [
+  'get_continue_watching',
+  'get_item_details',
+  'get_live_status',
+  'get_saved',
+  'list_recent',
+  'open_screen',
+  'search_articles',
+  'search_clips',
+  'search_everything',
+  'search_lyrical',
+  'search_singers',
+  'search_testimonies',
+  'search_written',
+]);
 
 // Turn 1: the model asks to search testimonies. Turn 2: it answers from the results.
 const sent = [];

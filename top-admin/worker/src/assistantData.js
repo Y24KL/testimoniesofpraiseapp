@@ -53,6 +53,8 @@ export function deepLink(kind, id) {
   if (kind === 'testimony' || kind === 'clip') return `${DEEP_LINK_BASE}testimony/${encodeURIComponent(id)}`;
   if (kind === 'lyrical') return `${DEEP_LINK_BASE}lyrical/${encodeURIComponent(id)}`;
   if (kind === 'article') return `${DEEP_LINK_BASE}article/${encodeURIComponent(id)}`;
+  if (kind === 'written') return `${DEEP_LINK_BASE}written/${encodeURIComponent(id)}`;
+  if (kind === 'singers') return `${DEEP_LINK_BASE}singers/${encodeURIComponent(id)}`;
   return null;
 }
 
@@ -81,12 +83,13 @@ function base(env) {
  * One Firestore query, with the caller's token. `where` may hold several filters. Rules only allow a list
  * query whose filters guarantee the rule (for example isPublished == true), so callers must pass those.
  */
-async function runQuery(env, authorization, { collection, where = [], limit, fetchFn }) {
+async function runQuery(env, authorization, { parent = '', collection, where = [], orderBy, limit, fetchFn }) {
   const structuredQuery = { from: [{ collectionId: collection }], limit };
+  if (orderBy) structuredQuery.orderBy = [{ field: { fieldPath: orderBy[0] }, direction: orderBy[1] }];
   const filters = where.map((w) => ({ fieldFilter: { field: { fieldPath: w.field }, op: w.op, value: encodeValue(w.value) } }));
   if (filters.length === 1) structuredQuery.where = filters[0];
   else if (filters.length > 1) structuredQuery.where = { compositeFilter: { op: 'AND', filters } };
-  const response = await fetchFn(`${base(env)}:runQuery`, {
+  const response = await fetchFn(`${base(env)}${parent}:runQuery`, {
     method: 'POST',
     headers: { Authorization: authorization, 'Content-Type': 'application/json' },
     body: JSON.stringify({ structuredQuery }),
@@ -98,7 +101,7 @@ async function runQuery(env, authorization, { collection, where = [], limit, fet
   const rows = await response.json();
   return (Array.isArray(rows) ? rows : [])
     .filter((r) => r.document)
-    .map((r) => ({ id: r.document.name.split('/').pop(), data: decodeFields(r.document.fields || {}) }));
+    .map((r) => ({ id: decodeURIComponent(r.document.name.split('/').pop()), data: decodeFields(r.document.fields || {}) }));
 }
 
 const defaultFetch = (...args) => fetch(...args);
@@ -162,4 +165,89 @@ export async function recentPublished(env, authorization, { now = Date.now(), da
     if (at !== null && at >= since) out.push({ kind: 'lyrical', id: r.id, title: cleanText(r.data.title, 200), subtitle: cleanText(r.data.songTitle, 200), at });
   }
   return out.sort((a, b) => b.at - a.at).slice(0, 8);
+}
+
+/** Published written testimonies matching a question. */
+export async function searchWritten(env, authorization, query, { fetchFn = defaultFetch } = {}) {
+  const rows = await runQuery(env, authorization, { collection: 'writtenTestimonies', where: [{ field: 'isPublished', op: 'EQUAL', value: true }], limit: SEARCH_POOL, fetchFn });
+  const items = rows.map((r) => ({
+    id: r.id,
+    title: cleanText(r.data.title, 200),
+    authorName: cleanText(r.data.authorName, 120),
+    category: cleanText(r.data.category, 100),
+    excerpt: cleanText(r.data.excerpt || r.data.body, 400),
+    body: cleanText(r.data.body, 1500),
+  }));
+  return rankByQuery(query, items, [
+    { name: 'title', weight: 3 },
+    { name: 'category', weight: 2 },
+    { name: 'excerpt', weight: 1 },
+    { name: 'body', weight: 1 },
+  ]).slice(0, RESULTS_PER_SEARCH);
+}
+
+/** Published "Worship with your LoveWorld Singers" videos matching a question. */
+export async function searchSingers(env, authorization, query, { fetchFn = defaultFetch } = {}) {
+  const rows = await runQuery(env, authorization, { collection: 'loveworldSingersVideos', where: [{ field: 'isPublished', op: 'EQUAL', value: true }], limit: SEARCH_POOL, fetchFn });
+  const items = rows.map((r) => ({ id: r.id, title: cleanText(r.data.title, 200), description: cleanText(r.data.description, 400) }));
+  return rankByQuery(query, items, [
+    { name: 'title', weight: 3 },
+    { name: 'description', weight: 1 },
+  ]).slice(0, RESULTS_PER_SEARCH);
+}
+
+/** Where each kind of item is stored, and how the rules decide it is published. */
+export const ITEM_SOURCES = {
+  testimony: { collection: 'testimonies', published: (d) => d.isPublished === true || d.published === true },
+  written: { collection: 'writtenTestimonies', published: (d) => d.isPublished === true },
+  lyrical: { collection: 'lyricalAnalyses', published: (d) => d.status === 'published' },
+  article: { collection: 'articles', published: (d) => d.isPublished === true || d.published === true || d.status === 'published' },
+  singers: { collection: 'loveworldSingersVideos', published: (d) => d.isPublished === true },
+};
+export const ITEM_ID = /^[A-Za-z0-9_-]{1,100}$/;
+
+const isoDay = (v) => {
+  const t = asMillis(v);
+  return t === null ? '' : new Date(t).toISOString().slice(0, 10);
+};
+
+/**
+ * One published item, read again with the caller's token. Returns null when it does not exist, is not
+ * published, or the person may not read it. Only public, descriptive fields come back.
+ */
+export async function readItem(env, authorization, kind, id, { fetchFn = defaultFetch } = {}) {
+  const source = ITEM_SOURCES[kind];
+  if (!source || !ITEM_ID.test(String(id))) return null;
+  const response = await fetchFn(`${base(env)}/${source.collection}/${encodeURIComponent(id)}`, { headers: { Authorization: authorization } });
+  if (response.status === 403 || response.status === 404) return null;
+  if (!response.ok) throw new AIEndpointError(502, 'firestore_search_failed', 'This item is temporarily unavailable.');
+  const doc = await response.json();
+  const d = decodeFields(doc.fields || {});
+  if (!source.published(d)) return null;
+  const minutes = typeof d.duration === 'number' && d.duration > 0 ? Math.round(d.duration / 60) : null;
+  return {
+    kind,
+    id,
+    title: cleanText(d.title, 200) || 'Untitled',
+    by: cleanText(d.authorName || d.author || d.artistName, 120),
+    song: cleanText(d.songTitle, 200),
+    category: cleanText(d.category, 100),
+    published: isoDay(d.publishedAt) || isoDay(d.publicationDate),
+    minutes,
+    // Written testimonies are read in full in the app; Praxiom gets the opening part to summarise.
+    summary: cleanText(kind === 'written' ? d.body || d.excerpt : kind === 'article' ? d.body || d.excerpt : d.description, kind === 'written' || kind === 'article' ? 1500 : 600),
+  };
+}
+
+/**
+ * The person's own saved items (users/{uid}/saved), newest first. Each is read again so only items that are
+ * still published come back. Rules allow only the owner to read this list.
+ */
+export async function savedItems(env, authorization, uid, { fetchFn = defaultFetch, limit = 8 } = {}) {
+  const rows = await runQuery(env, authorization, { parent: `/users/${encodeURIComponent(uid)}`, collection: 'saved', orderBy: ['savedAt', 'DESCENDING'], limit, fetchFn });
+  const wanted = rows
+    .map((r) => ({ kind: r.data.contentType === 'lyrical' ? 'lyrical' : r.data.contentType === 'testimony' ? 'testimony' : null, id: cleanText(r.data.contentId, 100) }))
+    .filter((r) => r.kind && ITEM_ID.test(r.id));
+  const checked = await Promise.all(wanted.map((w) => readItem(env, authorization, w.kind, w.id, { fetchFn }).catch(() => null)));
+  return checked.filter(Boolean).map((i) => ({ kind: i.kind, id: i.id, title: i.title, subtitle: i.by || i.song }));
 }

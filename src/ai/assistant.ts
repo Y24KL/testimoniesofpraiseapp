@@ -53,15 +53,25 @@ export const ASSISTANT_TARGETS: Record<string, { route: 'Tabs' | 'Stack'; screen
   downloads: { route: 'Tabs', screen: 'Downloads' },
   lyrical: { route: 'Stack', screen: 'LyricalAnalysis' },
   articles: { route: 'Stack', screen: 'Articles' },
+  singers: { route: 'Stack', screen: 'LoveworldSingers' },
+  myTop: { route: 'Stack', screen: 'MyTop' },
+  notificationSettings: { route: 'Stack', screen: 'NotificationSettings' },
+  invite: { route: 'Stack', screen: 'ReferralDashboard' },
+  feedback: { route: 'Stack', screen: 'Feedback' },
+  profile: { route: 'Stack', screen: 'Profile' },
 };
 
 export { AssistantError, AssistantInterrupted } from '@/ai/streamCore';
 export type { StreamHandlers } from '@/ai/streamCore';
 
-/** Items shown earlier in this chat, so "tell me more about the second one" can be answered. Ids only. */
+/**
+ * Items shown earlier in this chat, so "tell me more about the second one" can be answered. The title is only a
+ * label: the Worker reads the item again by kind and id with the person's own sign-in before describing it.
+ */
 export interface ShownItem {
   kind: AssistantCard['kind'];
   id: string;
+  title: string;
 }
 
 /** Turns the Worker's answer (JSON endpoint or the stream's "done" event) into a checked reply. */

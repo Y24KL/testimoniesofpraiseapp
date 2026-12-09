@@ -13,7 +13,7 @@
 import { AUTH_ROUTES, AuthError, verifyFirebaseToken } from './auth.js';
 import { handleKingsChatCallback, handleKingsChatRedeem, handleKingsChatState } from './kingschat.js';
 import { AIEndpointError, createEmbeddings, enforceAiRateLimit, semanticSearch, validateSearchQuery } from './ai.js';
-import { assistantStreamResponse, prepareAssistant, runAssistant } from './assistant.js';
+import { assistantStreamResponse, prepareAssistant, runAssistant, validateContext } from './assistant.js';
 import { searchClips } from './clips.js';
 import { engineConfigured, makeSender, makeStore, NotifyInputError, parseEvent, publishEvent, runEngine } from './notify/index.js';
 import { sendTestNotification, testDeliveryStatus, TestInputError } from './notify/testSend.js';
@@ -271,11 +271,11 @@ async function handle(request, env, ctx) {
       } else if (pathname === '/api/ai/clip-search') {
         result = await searchClips(env, authorization, caller.uid, body.query, body.limit);
       } else if (pathname === '/api/ai/assistant') {
-        result = { ...(await runAssistant(env, authorization, caller.uid, body.messages)) };
+        result = { ...(await runAssistant(env, authorization, caller.uid, body.messages, {}, { context: validateContext(body.context) })) };
       } else if (pathname === '/api/ai/assistant/stream') {
         // Same checks and limits as /api/ai/assistant, then the answer streams as Server-Sent Events.
         const messages = await prepareAssistant(env, caller.uid, body.messages);
-        return assistantStreamResponse(env, authorization, caller.uid, messages, cors, {}, { waitUntil: ctx?.waitUntil?.bind(ctx) });
+        return assistantStreamResponse(env, authorization, caller.uid, messages, cors, {}, { waitUntil: ctx?.waitUntil?.bind(ctx), context: validateContext(body.context) });
       } else if (pathname === '/api/ai/embed-query') {
         await enforceAiRateLimit(env, caller.uid, 'embed-query', 30);
         if (typeof body.text !== 'string' || !body.text.trim() || body.text.length > 1000) {

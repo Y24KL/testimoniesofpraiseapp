@@ -21,6 +21,8 @@ const CARD_LABEL: Record<AssistantCard['kind'], string> = {
   lyrical: 'Lyrical analysis',
   article: 'Article',
   live: 'Live now',
+  written: 'Written testimony',
+  singers: 'LoveWorld Singers',
 };
 
 const MAX_CHARS = 1000;
@@ -55,10 +57,17 @@ interface LiveAnswer {
   tool?: string;
 }
 
-/** Cards shown earlier in a chat (newest last), sent as ids so follow-ups like "the second one" work. */
+/** Cards shown earlier in a chat (newest last), so follow-ups like "the second one" work. Live has nothing to read. */
 function shownItems(turns: StoredTurn[]): ShownItem[] {
   const out: ShownItem[] = [];
-  for (const turn of turns) for (const c of turn.cards ?? []) out.push({ kind: c.kind, id: c.id });
+  const seen = new Set<string>();
+  for (const turn of turns)
+    for (const c of turn.cards ?? []) {
+      const key = `${c.kind === 'clip' ? 'testimony' : c.kind}:${c.id}`;
+      if (c.kind === 'live' || seen.has(key)) continue;
+      seen.add(key);
+      out.push({ kind: c.kind, id: c.id, title: c.title });
+    }
   return out.slice(-8);
 }
 /** The Worker accepts at most 12 messages per request, so only the latest ones are sent. */
@@ -377,6 +386,8 @@ export function AssistantScreen() {
     if (target.screen === 'Live') nav.navigate('Tabs', { screen: 'Live' });
     else if (target.screen === 'TestimonyDetails') nav.navigate('TestimonyDetails', target.params);
     else if (target.screen === 'LyricalAnalysisVideo') nav.navigate('LyricalAnalysisVideo', target.params);
+    else if (target.screen === 'WrittenTestimony') nav.navigate('WrittenTestimony', target.params);
+    else if (target.screen === 'LoveworldSingerVideo') nav.navigate('LoveworldSingerVideo', target.params);
     else nav.navigate('ArticleDetails', target.params);
   };
 

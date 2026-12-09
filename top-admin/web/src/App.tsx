@@ -16,6 +16,7 @@ import { Submissions } from './pages/Submissions';
 import { Announcements } from './pages/Announcements';
 import { Sponsorships } from './pages/Sponsorships';
 import { DataSettings } from './pages/DataSettings';
+import { AppUpdates } from './pages/AppUpdates';
 import { Referrals } from './pages/Referrals';
 import { Promotions } from './pages/Promotions';
 import { Articles } from './pages/Articles';
@@ -124,6 +125,7 @@ export default function App() {
       {route.name === 'reports' && <Reports />}
       {route.name === 'sponsorships' && <Sponsorships />}
       {route.name === 'referrals' && <Referrals />}
+      {route.name === 'appUpdates' && <AppUpdates />}
       {route.name === 'data' && <DataSettings />}
     </Layout>
     </PendingCountsProvider>

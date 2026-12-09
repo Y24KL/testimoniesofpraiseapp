@@ -26,7 +26,7 @@ import { handleReferralRequest, REFERRAL_PREFIX } from './referrals/routes.js';
 // Durable Object that counts Praxiom chat requests in progress across the whole account (see praxiomGate.js).
 export { PraxiomConcurrencyGate } from './praxiomGate.js';
 
-export const WORKER_VERSION = '2.13.2';
+export const WORKER_VERSION = '2.14.0';
 
 const json = (body, status, headers) =>
   new Response(JSON.stringify(body), {

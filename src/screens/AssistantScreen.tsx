@@ -8,6 +8,8 @@ import { useNavigation } from '@react-navigation/native';
 import { ASSISTANT_TARGETS, AssistantError, AssistantInterrupted, streamAssistant, type AssistantMessage, type ShownItem } from '@/ai/assistant';
 import { cardTarget, type AssistantCard } from '@/ai/cards';
 import { saveMemoryItem } from '@/ai/memory';
+import { readAloudAvailable, speak, startListening, stopSpeaking, voiceInputAvailable, type Listening } from '@/ai/voice';
+import { speakableText, withTranscript } from '@/ai/voiceText';
 import { groupByDate, loadConversations, previewOf, syncConversations, titleFrom, type Conversation, type StoredTurn } from '@/ai/chatHistory';
 import { useAuth } from '@/auth/AuthContext';
 import { Screen } from '@/components/Screen';
@@ -234,6 +236,56 @@ export function AssistantScreen() {
     };
   }, [tabBarHeight]);
 
+  // ---------------- voice ----------------
+  // Mic: what is heard is shown in the box as it comes in; the person reviews it and taps Send.
+  const [canListen] = useState(() => voiceInputAvailable());
+  const [canSpeak] = useState(() => readAloudAvailable());
+  const [listening, setListening] = useState(false);
+  const [heard, setHeard] = useState('');
+  const listenRef = useRef<Listening | null>(null);
+  const typedBefore = useRef('');
+  const [speakingId, setSpeakingId] = useState<string | null>(null);
+
+  const toggleListening = async () => {
+    if (listening) return listenRef.current?.stop();
+    stopSpeaking();
+    setSpeakingId(null);
+    setError(null);
+    typedBefore.current = input;
+    setHeard('');
+    setListening(true);
+    listenRef.current = await startListening({
+      onPartial: (text) => setHeard(text),
+      onFinal: (text) => {
+        setHeard('');
+        setInput(withTranscript(typedBefore.current, text, MAX_CHARS));
+      },
+      onEnd: (message) => {
+        listenRef.current = null;
+        setListening(false);
+        setHeard('');
+        if (message) setError(message);
+      },
+    });
+  };
+
+  const toggleSpeaking = (turn: StoredTurn) => {
+    if (speakingId === turn.id) {
+      stopSpeaking();
+      return setSpeakingId(null);
+    }
+    if (speak(speakableText(turn.content), () => setSpeakingId((cur) => (cur === turn.id ? null : cur)))) setSpeakingId(turn.id);
+  };
+
+  // Leaving the screen stops the microphone and the voice.
+  useEffect(
+    () => () => {
+      listenRef.current?.cancel();
+      stopSpeaking();
+    },
+    [],
+  );
+
   const commit = (next: Conversation[]) => {
     const sorted = [...next].sort((a, b) => b.updatedAt - a.updatedAt);
     const prev = latest.current;
@@ -247,6 +299,9 @@ export function AssistantScreen() {
     const question = (text ?? input).trim();
     if (!question || busy) return;
     if (question.length > MAX_CHARS) return setError(`Keep your question under ${MAX_CHARS} characters.`);
+    listenRef.current?.cancel();
+    stopSpeaking();
+    setSpeakingId(null);
     setError(null);
     lastQuestion.current = question;
 
@@ -622,10 +677,24 @@ export function AssistantScreen() {
           ) : null}
 
           {item.role === 'assistant' ? (
-            <Pressable onPress={() => void copy(item)} hitSlop={8} style={styles.copy} accessibilityRole="button" accessibilityLabel="Copy response">
-              <Ionicons name={copiedId === item.id ? 'checkmark' : 'copy-outline'} size={14} color={colors.textMuted} />
-              <Text style={styles.copyText}>{copiedId === item.id ? 'Copied' : 'Copy'}</Text>
-            </Pressable>
+            <View style={styles.turnActions}>
+              <Pressable onPress={() => void copy(item)} hitSlop={8} style={styles.copy} accessibilityRole="button" accessibilityLabel="Copy response">
+                <Ionicons name={copiedId === item.id ? 'checkmark' : 'copy-outline'} size={14} color={colors.textMuted} />
+                <Text style={styles.copyText}>{copiedId === item.id ? 'Copied' : 'Copy'}</Text>
+              </Pressable>
+              {canSpeak ? (
+                <Pressable
+                  onPress={() => toggleSpeaking(item)}
+                  hitSlop={8}
+                  style={styles.copy}
+                  accessibilityRole="button"
+                  accessibilityLabel={speakingId === item.id ? 'Stop reading aloud' : 'Read aloud'}
+                >
+                  <Ionicons name={speakingId === item.id ? 'stop-circle-outline' : 'volume-medium-outline'} size={14} color={speakingId === item.id ? colors.accent : colors.textMuted} />
+                  <Text style={[styles.copyText, speakingId === item.id && { color: colors.accent }]}>{speakingId === item.id ? 'Stop' : 'Listen'}</Text>
+                </Pressable>
+              ) : null}
+            </View>
           ) : null}
         </View>
         <Text style={styles.time}>{timeLabel(item.at)}</Text>
@@ -700,16 +769,28 @@ export function AssistantScreen() {
         <View style={[styles.composer, { marginBottom: keyboardLift }]}>
           <TextInput
             ref={inputRef}
-            value={input}
+            value={listening && heard ? withTranscript(typedBefore.current, heard, MAX_CHARS) : input}
             onChangeText={setInput}
-            placeholder="Ask a question…"
-            placeholderTextColor={colors.textSubtle}
+            placeholder={listening ? 'Listening…' : 'Ask a question…'}
+            placeholderTextColor={listening ? colors.accent : colors.textSubtle}
             multiline
             maxLength={MAX_CHARS}
             style={styles.input}
-            editable={!busy}
+            editable={!busy && !listening}
             accessibilityLabel="Message the assistant"
           />
+          {canListen ? (
+            <Pressable
+              onPress={() => void toggleListening()}
+              disabled={busy}
+              style={[styles.mic, listening && styles.micOn, busy && { opacity: 0.4 }]}
+              accessibilityRole="button"
+              accessibilityLabel={listening ? 'Stop listening' : 'Ask by voice'}
+              accessibilityState={{ selected: listening }}
+            >
+              <Ionicons name={listening ? 'stop' : 'mic-outline'} size={20} color={listening ? colors.onAccent : colors.accent} />
+            </Pressable>
+          ) : null}
           <Pressable
             onPress={() => void send()}
             disabled={busy || !input.trim()}
@@ -849,6 +930,9 @@ const styles = StyleSheet.create({
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 12, borderTopWidth: 1, borderTopColor: colors.borderSoft },
   input: { flex: 1, maxHeight: 120, minHeight: 44, color: colors.text, backgroundColor: colors.surface, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 },
   send: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  mic: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  micOn: { backgroundColor: colors.accent },
+  turnActions: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8, margin: 16, paddingHorizontal: 12, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderSoft },
   searchInput: { flex: 1, color: colors.text, paddingVertical: 10, fontSize: 15 },
   historyList: { padding: 16, paddingTop: 0, gap: 16 },

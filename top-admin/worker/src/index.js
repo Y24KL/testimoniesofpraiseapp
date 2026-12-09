@@ -13,7 +13,7 @@
 import { AUTH_ROUTES, AuthError, verifyFirebaseToken } from './auth.js';
 import { handleKingsChatCallback, handleKingsChatRedeem, handleKingsChatState } from './kingschat.js';
 import { AIEndpointError, createEmbeddings, enforceAiRateLimit, semanticSearch, validateSearchQuery } from './ai.js';
-import { runAssistant } from './assistant.js';
+import { assistantStreamResponse, prepareAssistant, runAssistant } from './assistant.js';
 import { searchClips } from './clips.js';
 import { engineConfigured, makeSender, makeStore, NotifyInputError, parseEvent, publishEvent, runEngine } from './notify/index.js';
 import { sendTestNotification, testDeliveryStatus, TestInputError } from './notify/testSend.js';
@@ -97,9 +97,9 @@ export default {
     ctx.waitUntil(runEngine(env).catch((e) => console.error('[notify] dispatcher run failed', e?.stack || e)));
   },
 
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     try {
-      return await handle(request, env);
+      return await handle(request, env, ctx);
     } catch (e) {
       // Never let an exception escape: an uncaught throw produces a Cloudflare error page with no
       // CORS headers, which the browser reports as an opaque "network/CORS" failure.
@@ -110,7 +110,41 @@ export default {
   },
 };
 
-async function handle(request, env) {
+/** AI requests are small JSON objects; anything larger is refused before it is parsed. */
+export const AI_MAX_BODY_BYTES = 64 * 1024;
+const TOO_LARGE = Symbol('too_large');
+/** Reads a JSON body of at most `max` bytes. Returns the value, null when it is not JSON, or TOO_LARGE. */
+export async function readJsonLimited(request, max) {
+  const declared = Number(request.headers.get('Content-Length'));
+  if (Number.isFinite(declared) && declared > max) return TOO_LARGE;
+  if (!request.body) return null;
+  const reader = request.body.getReader();
+  const parts = [];
+  let size = 0;
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel().catch(() => undefined);
+      return TOO_LARGE;
+    }
+    parts.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let at = 0;
+  for (const p of parts) {
+    bytes.set(p, at);
+    at += p.byteLength;
+  }
+  try {
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    return null;
+  }
+}
+
+async function handle(request, env, ctx) {
   const allowed = parseAllowedOrigins(env.ALLOWED_ORIGINS);
   const origin = request.headers.get('Origin') || '';
   const isOriginAllowed = isAllowedOrigin(origin, allowed);
@@ -221,7 +255,8 @@ async function handle(request, env) {
     const authorization = request.headers.get('Authorization') || '';
     try {
       const caller = await verifyFirebaseToken(authorization, env.FIREBASE_PROJECT_ID);
-      const body = await request.json().catch(() => null);
+      const body = await readJsonLimited(request, AI_MAX_BODY_BYTES);
+      if (body === TOO_LARGE) return json({ error: 'That request is too large.' }, 413, { ...cors, 'Cache-Control': 'no-store' });
       if (!body || typeof body !== 'object' || Array.isArray(body)) {
         return json({ error: 'A valid JSON object is required.' }, 400, { ...cors, 'Cache-Control': 'no-store' });
       }
@@ -237,6 +272,10 @@ async function handle(request, env) {
         result = await searchClips(env, authorization, caller.uid, body.query, body.limit);
       } else if (pathname === '/api/ai/assistant') {
         result = { ...(await runAssistant(env, authorization, caller.uid, body.messages)) };
+      } else if (pathname === '/api/ai/assistant/stream') {
+        // Same checks and limits as /api/ai/assistant, then the answer streams as Server-Sent Events.
+        const messages = await prepareAssistant(env, caller.uid, body.messages);
+        return assistantStreamResponse(env, authorization, caller.uid, messages, cors, {}, { waitUntil: ctx?.waitUntil?.bind(ctx) });
       } else if (pathname === '/api/ai/embed-query') {
         await enforceAiRateLimit(env, caller.uid, 'embed-query', 30);
         if (typeof body.text !== 'string' || !body.text.trim() || body.text.length > 1000) {

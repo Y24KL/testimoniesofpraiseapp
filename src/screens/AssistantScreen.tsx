@@ -5,7 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
 import { BottomTabBarHeightContext } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
-import { ASSISTANT_TARGETS, AssistantError, askAssistant, type AssistantMessage } from '@/ai/assistant';
+import { ASSISTANT_TARGETS, AssistantError, AssistantInterrupted, streamAssistant, type AssistantMessage, type ShownItem } from '@/ai/assistant';
 import { cardTarget, type AssistantCard } from '@/ai/cards';
 import { groupByDate, loadConversations, previewOf, syncConversations, titleFrom, type Conversation, type StoredTurn } from '@/ai/chatHistory';
 import { useAuth } from '@/auth/AuthContext';
@@ -24,6 +24,43 @@ const CARD_LABEL: Record<AssistantCard['kind'], string> = {
 };
 
 const MAX_CHARS = 1000;
+
+/** What the status line says while Praxiom works. Unknown tools get a general label. */
+const TOOL_LABEL: Record<string, string> = {
+  search_testimonies: 'Searching testimonies…',
+  search_clips: 'Looking inside the videos…',
+  search_lyrical: 'Searching lyrical analyses…',
+  search_articles: 'Searching articles…',
+  search_written: 'Searching written testimonies…',
+  search_singers: 'Searching LoveWorld Singers videos…',
+  search_everything: 'Searching all of TOP…',
+  get_live_status: 'Checking the live broadcast…',
+  list_recent: 'Looking at what is new…',
+  get_item_details: 'Reading the details…',
+  get_saved: 'Looking at your saved items…',
+  get_continue_watching: 'Looking at what you were watching…',
+  get_recommendations: 'Finding picks for you…',
+  get_my_interests: 'Checking your interests…',
+  remember_preference: 'Preparing to remember that…',
+  open_screen: 'Finding the right screen…',
+};
+const phaseLabel = (phase: string, tool?: string) =>
+  phase === 'tool' ? (tool && TOOL_LABEL[tool]) || 'Looking that up…' : phase === 'writing' ? 'Writing…' : 'Thinking…';
+
+/** The answer being written right now: text so far, cards found so far, and what Praxiom is doing. */
+interface LiveAnswer {
+  text: string;
+  cards: AssistantCard[];
+  phase: string;
+  tool?: string;
+}
+
+/** Cards shown earlier in a chat (newest last), sent as ids so follow-ups like "the second one" work. */
+function shownItems(turns: StoredTurn[]): ShownItem[] {
+  const out: ShownItem[] = [];
+  for (const turn of turns) for (const c of turn.cards ?? []) out.push({ kind: c.kind, id: c.id });
+  return out.slice(-8);
+}
 /** The Worker accepts at most 12 messages per request, so only the latest ones are sent. */
 const MAX_HISTORY_MESSAGES = 12;
 const WELCOME_HINT = 'Discover testimonies, explore resources, get answers and find your way around Testimonies of Praise.';
@@ -135,6 +172,9 @@ export function AssistantScreen() {
   const [renameText, setRenameText] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [keyboardLift, setKeyboardLift] = useState(0);
+  const [live, setLive] = useState<LiveAnswer | null>(null);
+  const liveRef = useRef<LiveAnswer | null>(null);
+  const flushTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
   const listRef = useRef<FlatList<StoredTurn>>(null);
@@ -211,9 +251,45 @@ export function AssistantScreen() {
 
     const controller = new AbortController();
     abortRef.current = controller;
+    // Streamed text is gathered in a ref and drawn at most every 60 ms, so fast streams stay smooth.
+    const startLive: LiveAnswer = { text: '', cards: [], phase: 'thinking' };
+    liveRef.current = startLive;
+    setLive(startLive);
+    const update = (patch: Partial<LiveAnswer>, now = false) => {
+      if (!liveRef.current) return;
+      liveRef.current = { ...liveRef.current, ...patch };
+      if (now) {
+        if (flushTimer.current) clearTimeout(flushTimer.current);
+        flushTimer.current = null;
+        setLive(liveRef.current);
+      } else if (!flushTimer.current) {
+        flushTimer.current = setTimeout(() => {
+          flushTimer.current = null;
+          setLive(liveRef.current);
+        }, 60);
+      }
+    };
+    const savePartial = (kind: 'stopped' | 'lost') => {
+      const partial = liveRef.current;
+      if (!partial || !partial.text.trim()) return false;
+      const at = Date.now();
+      const turn: StoredTurn = { id: `a${at}`, role: 'assistant', content: partial.text.trim(), at, cards: partial.cards, interrupted: kind };
+      commit(withConversation(latest.current, id, titleFrom(question), [...sent, turn], at));
+      return true;
+    };
     try {
       const history: AssistantMessage[] = sent.slice(-MAX_HISTORY_MESSAGES).map(({ role, content }) => ({ role, content }));
-      const answer = await askAssistant(history, controller.signal);
+      const answer = await streamAssistant(
+        history,
+        {
+          onStatus: ({ phase, tool }) => update({ phase, tool }, true),
+          onDelta: (text) => update({ text: (liveRef.current?.text ?? '') + text, phase: 'writing' }),
+          onRetract: () => update({ text: '' }, true),
+          onCards: (cards) => update({ cards }, true),
+        },
+        controller.signal,
+        { shown: shownItems(base?.turns ?? []) },
+      );
       const replyAt = Date.now();
       const reply: StoredTurn = {
         id: `a${replyAt}`,
@@ -229,11 +305,18 @@ export function AssistantScreen() {
       commit(withConversation(latest.current, id, titleFrom(question), [...sent, reply], replyAt));
     } catch (e) {
       if ((e as Error).name === 'AbortError') {
-        setError('Stopped. You can ask again.');
+        if (!savePartial('stopped')) setError('Stopped. You can ask again.');
+      } else if (e instanceof AssistantInterrupted) {
+        savePartial('lost');
+        setError(e.message);
       } else {
         setError(e instanceof AssistantError ? e.message : 'Something went wrong. Please try again.');
       }
     } finally {
+      if (flushTimer.current) clearTimeout(flushTimer.current);
+      flushTimer.current = null;
+      liveRef.current = null;
+      setLive(null);
       abortRef.current = null;
       setBusy(false);
     }
@@ -362,6 +445,52 @@ export function AssistantScreen() {
     </View>
   );
 
+  const renderCards = (cards: AssistantCard[]) => (
+    <View style={{ gap: 6, marginTop: 8 }}>
+      <Text style={styles.label}>Found in Testimonies of Praise</Text>
+      {cards.map((c) => (
+        <Pressable
+          key={`${c.kind}-${c.id}-${c.startSec ?? ''}`}
+          onPress={() => openCard(c)}
+          style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+          accessibilityRole="link"
+          accessibilityLabel={`${CARD_LABEL[c.kind]}: ${c.title}`}
+        >
+          <Text style={styles.label}>{CARD_LABEL[c.kind]}</Text>
+          <Text style={styles.cardTitle} numberOfLines={2}>{c.title}</Text>
+          {c.subtitle ? <Text style={styles.cardText} numberOfLines={1}>{c.subtitle}</Text> : null}
+        </Pressable>
+      ))}
+    </View>
+  );
+
+  /** The answer as it streams in, or a "working" line until the first words arrive. */
+  const liveFooter = busy ? (
+    live && (live.text || live.cards.length) ? (
+      <View style={styles.row} accessibilityLiveRegion="polite">
+        <View style={[styles.bubble, styles.bot]}>
+          {live.text ? <FormattedReply text={`${live.text}▍`} /> : <Text style={styles.label}>{phaseLabel(live.phase, live.tool)}</Text>}
+          {live.cards.length ? renderCards(live.cards) : null}
+        </View>
+        <View style={styles.typing}>
+          <ActivityIndicator size="small" color={colors.accent} />
+          <Text style={styles.label}>{phaseLabel(live.phase, live.tool)}</Text>
+          <Pressable onPress={stop} hitSlop={8} accessibilityRole="button" accessibilityLabel="Stop answering">
+            <Text style={styles.stop}>Stop</Text>
+          </Pressable>
+        </View>
+      </View>
+    ) : (
+      <View style={styles.typing} accessibilityLabel="Praxiom is working on your answer">
+        <ActivityIndicator color={colors.accent} />
+        <Text style={styles.label}>{phaseLabel(live?.phase ?? 'thinking', live?.tool)}</Text>
+        <Pressable onPress={stop} hitSlop={8} accessibilityRole="button" accessibilityLabel="Stop answering">
+          <Text style={styles.stop}>Stop</Text>
+        </Pressable>
+      </View>
+    )
+  ) : null;
+
   const renderTurn = ({ item, index }: { item: StoredTurn; index: number }) => {
     const isLast = index === turns.length - 1;
     return (
@@ -404,23 +533,10 @@ export function AssistantScreen() {
             </View>
           ) : null}
 
-          {item.cards && item.cards.length > 0 ? (
-            <View style={{ gap: 6, marginTop: 8 }}>
-              <Text style={styles.label}>Found in Testimonies of Praise</Text>
-              {item.cards.map((c) => (
-                <Pressable
-                  key={`${c.kind}-${c.id}-${c.startSec ?? ''}`}
-                  onPress={() => openCard(c)}
-                  style={styles.card}
-                  accessibilityRole="link"
-                  accessibilityLabel={`${CARD_LABEL[c.kind]}: ${c.title}`}
-                >
-                  <Text style={styles.label}>{CARD_LABEL[c.kind]}</Text>
-                  <Text style={styles.cardTitle} numberOfLines={2}>{c.title}</Text>
-                  {c.subtitle ? <Text style={styles.cardText} numberOfLines={1}>{c.subtitle}</Text> : null}
-                </Pressable>
-              ))}
-            </View>
+          {item.cards && item.cards.length > 0 ? renderCards(item.cards) : null}
+
+          {item.interrupted ? (
+            <Text style={styles.interrupted}>{item.interrupted === 'stopped' ? 'Stopped before the answer finished.' : 'The connection was lost before the answer finished.'}</Text>
           ) : null}
 
           {item.sources && item.sources.length > 0 ? (
@@ -487,7 +603,7 @@ export function AssistantScreen() {
       />
       <View style={styles.status}>
         <View style={[styles.dot, busy && { backgroundColor: colors.accent }]} />
-        <Text style={styles.statusText}>{busy ? 'Thinking…' : 'Ready'}</Text>
+        <Text style={styles.statusText}>{busy ? phaseLabel(live?.phase ?? 'thinking', live?.tool) : 'Ready'}</Text>
         {uid ? <Text style={styles.storage}>Chats are saved to your account.</Text> : null}
       </View>
 
@@ -501,17 +617,7 @@ export function AssistantScreen() {
           contentContainerStyle={styles.list}
           ListHeaderComponent={turns.length === 0 ? welcome : null}
           renderItem={renderTurn}
-          ListFooterComponent={
-            busy ? (
-              <View style={styles.typing} accessibilityLabel="The assistant is answering">
-                <ActivityIndicator color={colors.accent} />
-                <Text style={styles.label}>Thinking…</Text>
-                <Pressable onPress={stop} hitSlop={8} accessibilityRole="button" accessibilityLabel="Stop answering">
-                  <Text style={styles.stop}>Stop</Text>
-                </Pressable>
-              </View>
-            ) : null
-          }
+          ListFooterComponent={liveFooter}
         />
 
         {error ? (
@@ -666,6 +772,7 @@ const styles = StyleSheet.create({
   openText: { ...t.small, color: colors.accent, fontWeight: '700' },
   typing: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8 },
   stop: { ...t.small, color: colors.danger, fontWeight: '700' },
+  interrupted: { ...t.caption, color: colors.textSubtle, fontStyle: 'italic', marginTop: 6 },
   errorRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 16, paddingVertical: 8 },
   error: { ...t.small, color: colors.danger, flex: 1 },
   retry: { ...t.small, color: colors.accent, fontWeight: '800' },

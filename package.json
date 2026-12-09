@@ -29,6 +29,7 @@
     "test:discovery": "node --experimental-strip-types --no-warnings tests/discovery.test.mjs",
     "test:library": "node --experimental-strip-types --no-warnings tests/library.test.mjs",
     "test:assistant-cards": "node --experimental-strip-types --no-warnings tests/assistantCards.test.mjs",
+    "test:assistant-stream": "node --experimental-strip-types --no-warnings tests/assistantStream.test.mjs",
     "test:editorial": "node --experimental-strip-types --no-warnings tests/editorial.test.mjs",
     "test:content-tags": "node --experimental-strip-types --no-warnings tests/contentTags.test.mjs",
     "test:push-registration": "node --experimental-strip-types --no-warnings tests/pushRegistration.test.mjs",

@@ -8,7 +8,7 @@
  */
 import { AIEndpointError, enforceAiRateLimit, semanticSearch as defaultSemanticSearch } from './ai.js';
 import { searchClips as defaultSearchClips } from './clips.js';
-import { praxiomChat } from './praxiom.js';
+import { praxiomChat, praxiomChatStream } from './praxiom.js';
 import { liveStatus as defaultLiveStatus, makeCard, MAX_CARDS, recentPublished as defaultRecent, searchArticles as defaultArticles, searchLyrical as defaultLyrical } from './assistantData.js';
 
 const MAX_MESSAGES = 12;
@@ -165,11 +165,24 @@ export function validateToolCall(name, args) {
  *   sources     always empty: there is no web search (kept so older app builds still read the reply)
  *
  * `deps` lets tests replace the network calls. The app never passes it.
+ * `opts.stream` ({ emit(type, data), signal }) switches to streaming: text, tool status and cards are passed on as
+ * they happen. Validation and the rate limit run first either way (prepareAssistant), so they fail before a stream opens.
  */
-export async function runAssistant(env, authorization, uid, rawMessages, deps = {}) {
+export async function runAssistant(env, authorization, uid, rawMessages, deps = {}, opts = {}) {
+  const messages = await prepareAssistant(env, uid, rawMessages);
+  return runAssistantLoop(env, authorization, uid, messages, deps, opts);
+}
+
+/** Checks the messages and takes one request from the person's rate limit. Throws AIEndpointError. */
+export async function prepareAssistant(env, uid, rawMessages) {
   const messages = validateMessages(rawMessages);
   await enforceAiRateLimit(env, uid, 'assistant', 20);
+  return messages;
+}
 
+export async function runAssistantLoop(env, authorization, uid, messages, deps = {}, opts = {}) {
+  const stream = opts.stream || null;
+  const emit = (type, data) => stream?.emit(type, data);
   const data = {
     semanticSearch: deps.semanticSearch || defaultSemanticSearch,
     searchClips: deps.searchClips || defaultSearchClips,
@@ -191,11 +204,22 @@ export async function runAssistant(env, authorization, uid, rawMessages, deps = 
 
   for (let round = 0; round <= MAX_TOOL_ROUNDS; round += 1) {
     const allowTools = round < MAX_TOOL_ROUNDS;
-    const turn = await praxiomChat(
-      env,
-      { messages: conversation, tools: allowTools ? TOOLS : undefined, maxTokens: 700, temperature: 0.3 },
-      { fetchFn: deps.fetchFn },
-    );
+    const request = { messages: conversation, tools: allowTools ? TOOLS : undefined, maxTokens: 700, temperature: 0.3 };
+    let streamed = '';
+    const turn = stream
+      ? await praxiomChatStream(env, request, {
+          fetchFn: deps.fetchFn,
+          signal: stream.signal,
+          onText: (t) => {
+            // Never pass on more than the reply limit.
+            const room = MAX_REPLY_CHARS - streamed.length;
+            if (room <= 0) return;
+            const piece = t.slice(0, room);
+            streamed += piece;
+            emit('delta', { text: piece });
+          },
+        })
+      : await praxiomChat(env, request, { fetchFn: deps.fetchFn });
 
     if (turn.toolCalls.length === 0) {
       const reply = turn.text.slice(0, MAX_REPLY_CHARS);
@@ -203,6 +227,8 @@ export async function runAssistant(env, authorization, uid, rawMessages, deps = 
       return { reply, navigate, cards: [...cards.values()], testimonies, clips, sources: [] };
     }
 
+    // Text streamed before the model decided to call a tool is not the answer: the screen clears it.
+    if (streamed) emit('retract', {});
     // Keep the model's own turn (including its tool calls) before the results, as the API expects.
     conversation.push({ role: 'assistant', content: turn.text || null, tool_calls: turn.toolCalls });
     for (const call of turn.toolCalls) {
@@ -218,12 +244,73 @@ export async function runAssistant(env, authorization, uid, rawMessages, deps = 
       } else {
         toolCalls += 1;
         const checked = validateToolCall(call.function?.name, args);
+        if (checked.ok) emit('status', { phase: 'tool', tool: checked.name });
         result = await runTool(checked, { data, env, authorization, uid, addCard, setTestimonies: (v) => (testimonies = v), setClips: (v) => (clips = v), setNavigate: (v) => (navigate = v) });
       }
       conversation.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(result) });
     }
+    if (cards.size) emit('cards', { cards: [...cards.values()] });
+    emit('status', { phase: 'writing' });
   }
   throw new AIEndpointError(502, 'too_many_steps', 'That took too many steps. Please ask in a simpler way.');
+}
+
+const encoder = new TextEncoder();
+/** One Server-Sent Event. Data is always JSON. */
+export const sseEvent = (type, data) => encoder.encode(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
+const KEEPALIVE_MS = 10000;
+
+/**
+ * The streaming chat response (text/event-stream). Events, in order:
+ *   status  { phase: 'thinking' | 'tool' | 'writing', tool? }   what Praxiom is doing
+ *   delta   { text }                                              the next piece of the answer
+ *   retract {}                                                    clear the text so far (the model chose a tool)
+ *   cards   { cards }                                             verified cards found so far
+ *   done    { reply, cards, navigate, testimonies, clips, sources } the final answer, same shape as the JSON endpoint
+ *   error   { error, code }                                       the turn failed; nothing more follows
+ * A comment line (": ping") is sent every 10 s so proxies keep the connection open while tools run.
+ * If the client disconnects, writes fail, the upstream Praxiom request is aborted and the gate slot is freed.
+ */
+export function assistantStreamResponse(env, authorization, uid, messages, headers, deps = {}, opts = {}) {
+  const { readable, writable } = new TransformStream();
+  const writer = writable.getWriter();
+  const controller = new AbortController();
+  let closed = false;
+  const write = (bytes) => {
+    if (closed) return;
+    writer.write(bytes).catch(() => {
+      closed = true;
+      controller.abort();
+    });
+  };
+  const ping = setInterval(() => write(encoder.encode(': ping\n\n')), KEEPALIVE_MS);
+  const run = async () => {
+    try {
+      write(sseEvent('status', { phase: 'thinking' }));
+      const result = await runAssistantLoop(env, authorization, uid, messages, deps, {
+        ...opts,
+        stream: { emit: (type, data) => write(sseEvent(type, data)), signal: controller.signal },
+      });
+      write(sseEvent('done', result));
+    } catch (e) {
+      if (e instanceof AIEndpointError) {
+        if (e.code !== 'client_closed') write(sseEvent('error', { error: e.message, code: e.code }));
+      } else {
+        console.error('[assistant] stream failed', e?.name || 'error');
+        write(sseEvent('error', { error: 'The assistant is temporarily unavailable.', code: 'stream_failed' }));
+      }
+    } finally {
+      clearInterval(ping);
+      closed = true;
+      await writer.close().catch(() => undefined);
+    }
+  };
+  const done = run();
+  if (opts.waitUntil) opts.waitUntil(done);
+  return new Response(readable, {
+    status: 200,
+    headers: { ...headers, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' },
+  });
 }
 
 /**

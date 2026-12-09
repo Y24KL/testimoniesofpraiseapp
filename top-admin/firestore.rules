@@ -809,6 +809,19 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
 
+    // Praxiom memory: preferences the owner asked the assistant to remember and confirmed with Save.
+    // Owner only. The app writes it; the Worker reads it with the owner's own token. No other user, and no
+    // list query across users, can reach it. Items are capped here; the app and the Worker also cap each text
+    // and refuse sensitive details (src/ai/memoryRules.ts, top-admin/worker/src/memory.js).
+    match /users/{uid}/private/praxiomMemory {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['enabled', 'items', 'updatedAt'])
+        && request.resource.data.enabled is bool
+        && request.resource.data.items is list && request.resource.data.items.size() <= 20
+        && request.resource.data.updatedAt == request.time;
+    }
+
     // =====================================================================
     // REFERRAL & RECOGNITION PROGRAMME (docs/REFERRAL_SYSTEM.md)
     // Every referral document is written only by the Worker with the service account, after it has

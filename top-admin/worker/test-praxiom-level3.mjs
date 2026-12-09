@@ -13,6 +13,11 @@ import { acquireChatSlot } from './src/praxiomGate.js';
 import { readJsonLimited, AI_MAX_BODY_BYTES } from './src/index.js';
 import { resetLocalGateForTests } from './src/praxiomGate.js';
 
+// Tests never reach the network: anything not faked fails at once (and is handled as an unavailable read).
+globalThis.fetch = async (url) => {
+  throw new Error(`no network in tests: ${url}`);
+};
+
 let passed = 0;
 const test = async (name, fn) => {
   resetLocalGateForTests();
@@ -201,7 +206,7 @@ await test('streamed turn: status, tool, cards, writing, text deltas, then done 
   const done = events.at(-1).data;
   assert.equal(done.reply, 'I found one testimony.');
   assert.equal(done.cards[0].deepLink, 'testimoniesofpraise://testimony/t1');
-  assert.deepEqual(Object.keys(done).sort(), ['cards', 'clips', 'navigate', 'reply', 'sources', 'testimonies']);
+  assert.deepEqual(Object.keys(done).sort(), ['cards', 'clips', 'memoryProposal', 'navigate', 'reply', 'sources', 'testimonies']);
 });
 
 await test('text streamed before a tool call is retracted, so it never ends up in the answer', async () => {
@@ -263,6 +268,14 @@ function fakeFirestore({ collections = {}, docs = {} }) {
       return json((collections[name] || []).map(([id, data]) => row(`${name}/${id}`, data)));
     }
     const name = decodeURIComponent(path.replace(/^\//, ''));
+    if (init.method && init.method !== 'GET') {
+      calls.push({ kind: 'write', name, auth });
+      return json({}, 200);
+    }
+    if (name.endsWith('/private/praxiomMemory')) {
+      calls.push({ kind: 'memory', name, auth });
+      return docs[name] ? json({ name, fields: encodeFields(docs[name]) }) : json({ error: { code: 404 } }, 404);
+    }
     calls.push({ kind: 'get', name, auth });
     if (!(name in docs)) return json({ error: { code: 404 } }, 404);
     if (docs[name] === 403) return json({ error: { code: 403 } }, 403);
@@ -282,7 +295,7 @@ await test('search_written and search_singers read published items with the call
   const out = await runAssistant(env, 'Bearer caller', 'u-w', [{ role: 'user', content: 'healing' }], { fetchFn: px.fetchFn, dataFetch: fs.fetchFn });
   assert.deepEqual(out.cards.map((c) => [c.kind, c.id, c.deepLink]), [['written', 'w1', 'testimoniesofpraise://written/w1'], ['singers', 's1', 'testimoniesofpraise://singers/s1']]);
   assert.ok(fs.calls.every((c) => c.auth === 'Bearer caller'), 'every read uses the caller’s token');
-  for (const c of fs.calls) assert.deepEqual(c.where.fieldFilter, { field: { fieldPath: 'isPublished' }, op: 'EQUAL', value: { booleanValue: true } });
+  for (const c of fs.calls.filter((x) => x.kind === 'query')) assert.deepEqual(c.where.fieldFilter, { field: { fieldPath: 'isPublished' }, op: 'EQUAL', value: { booleanValue: true } });
   const [written, singers] = toolResults(px.sent[1]);
   assert.equal(written.writtenTestimonies[0].title, 'Healed of asthma');
   assert.equal(JSON.stringify(written).includes('w1'), false, 'the model never sees ids');
@@ -352,7 +365,7 @@ await test('get_item_details reads only a shown item, again, with the caller’s
   assert.equal(first.id, undefined, 'no id for the model');
   assert.deepEqual(second, { error: 'not_available' });
   assert.deepEqual(third, { error: 'unknown_ref' });
-  assert.deepEqual(fs.calls.map((c) => [c.name, c.auth]), [['writtenTestimonies/w1', 'Bearer caller'], ['testimonies/t2', 'Bearer caller']]);
+  assert.deepEqual(fs.calls.filter((c) => c.kind === 'get').map((c) => [c.name, c.auth]), [['writtenTestimonies/w1', 'Bearer caller'], ['testimonies/t2', 'Bearer caller']]);
   assert.deepEqual(out.cards.map((c) => [c.kind, c.id, c.title]), [['written', 'w1', 'Stored title']]);
 });
 
@@ -389,6 +402,124 @@ await test('open_screen accepts the new screens and nothing else', () => {
   for (const screen of ['singers', 'myTop', 'notificationSettings', 'invite', 'feedback', 'profile']) assert.equal(validateToolCall('open_screen', { screen }).ok, true);
   assert.deepEqual(validateToolCall('open_screen', { screen: 'AdminDashboard' }), { ok: false, reason: 'unknown_screen' });
   assert.deepEqual(validateToolCall('delete_account', {}), { ok: false, reason: 'unknown_tool' });
+});
+
+// ---------------- Stage 4: personalisation and memory ----------------
+const noMemory = async () => ({ enabled: true, items: [], available: true });
+
+await test('get_recommendations returns the engine’s picks with their reasons; Singers items become singers cards', async () => {
+  const px = scripted([() => toolTurn({ name: 'get_recommendations' }), () => textTurn('Try these.')]);
+  const out = await runAssistant(env, 'Bearer t', 'u-r', [{ role: 'user', content: 'recommend something for me' }], {
+    fetchFn: px.fetchFn,
+    loadMemory: noMemory,
+    homeSections: async () => ({
+      personalized: true,
+      forYou: [
+        { type: 'testimony', id: 't1', title: 'Healed', reasonText: 'Because you enjoy healing content' },
+        { type: 'loveworld', id: 's1', title: 'Song', reasonText: 'New on T.O.P' },
+      ],
+      featured: [],
+    }),
+  });
+  assert.deepEqual(toolResults(px.sent[1]), [{ personalised: true, picks: [{ type: 'testimony', title: 'Healed', why: 'Because you enjoy healing content' }, { type: 'singers', title: 'Song', why: 'New on T.O.P' }] }]);
+  assert.deepEqual(out.cards.map((c) => [c.kind, c.id]), [['testimony', 't1'], ['singers', 's1']]);
+});
+
+await test('with personal recommendations off, only featured items are suggested and the model is told why', async () => {
+  const px = scripted([() => toolTurn({ name: 'get_recommendations' }, { name: 'get_my_interests' }), () => textTurn('Here are featured items.')]);
+  await runAssistant(env, 'Bearer t', 'u-off', [{ role: 'user', content: 'recommend' }], {
+    fetchFn: px.fetchFn,
+    loadMemory: noMemory,
+    homeSections: async () => ({ personalized: false, forYou: [], featured: [{ type: 'article', id: 'a1', title: 'Featured', reasonText: 'Featured' }] }),
+    loadPerson: async () => ({ interests: ['healing'], optOut: true }),
+  });
+  const [recs, interests] = toolResults(px.sent[1]);
+  assert.equal(recs.personalised, false);
+  assert.equal(recs.note, 'personal_recommendations_off_showing_featured');
+  assert.deepEqual(recs.picks.map((p) => p.title), ['Featured']);
+  assert.deepEqual(interests, { personalRecommendations: 'off', interests: [] });
+});
+
+await test('get_my_interests gives readable labels', async () => {
+  const px = scripted([() => toolTurn({ name: 'get_my_interests' }), () => textTurn('Healing and finances.')]);
+  await runAssistant(env, 'Bearer t', 'u-i', [{ role: 'user', content: 'what are my interests' }], { fetchFn: px.fetchFn, loadMemory: noMemory, loadPerson: async () => ({ interests: ['healing', 'finances'], optOut: false }) });
+  assert.deepEqual(toolResults(px.sent[1]), [{ personalRecommendations: 'on', interests: ['healing', 'financial breakthrough'] }]);
+});
+
+await test('memory is read with the caller’s own token from their own document, and given to the model as quoted data', async () => {
+  const fs = fakeFirestore({ docs: { 'users/u-a/private/praxiomMemory': { enabled: true, items: [{ id: 'm1', text: 'I like brass bands', at: 1 }, { id: 'm2', text: 'my pin is 1234', at: 2 }] }, 'users/u-b/private/praxiomMemory': { enabled: true, items: [{ id: 'x', text: 'Bob secret preference', at: 1 }] } } });
+  const px = scripted([() => textTurn('Here is a worship song.')]);
+  await runAssistant(env, 'Bearer alice', 'u-a', [{ role: 'user', content: 'suggest something' }], { fetchFn: px.fetchFn, dataFetch: fs.fetchFn });
+  const memoryReads = fs.calls.filter((c) => c.kind === 'memory');
+  assert.deepEqual(memoryReads.map((c) => [c.name, c.auth]), [['users/u-a/private/praxiomMemory', 'Bearer alice']]);
+  const system = px.sent[0].messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n');
+  assert.ok(system.includes('- "I like brass bands"'));
+  assert.ok(!system.includes('1234'), 'a sensitive item that got stored is still never shown to the model');
+  assert.ok(!system.includes('Bob'), 'another person’s memory is never read');
+});
+
+await test('memory switched off is not given to the model, and nothing new is proposed', async () => {
+  const px = scripted([() => toolTurn({ name: 'remember_preference', args: { text: 'I like choirs' } }), () => textTurn('Memory is off.')]);
+  const out = await runAssistant(env, 'Bearer t', 'u-off', [{ role: 'user', content: 'remember I like choirs' }], {
+    fetchFn: px.fetchFn,
+    loadMemory: async () => ({ enabled: false, items: [{ id: 'm1', text: 'I like brass bands' }], available: true }),
+  });
+  const system = px.sent[0].messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n');
+  assert.ok(!system.includes('brass bands'));
+  assert.equal(toolResults(px.sent[1])[0].error, 'memory_off');
+  assert.equal(out.memoryProposal, null);
+});
+
+await test('remember_preference only proposes: nothing is written, sensitive text is refused, one proposal per answer', async () => {
+  const fs = fakeFirestore({});
+  const px = scripted([
+    () =>
+      toolTurn(
+        { name: 'remember_preference', args: { text: 'My password is hunter2' } },
+        { name: 'remember_preference', args: { text: '  I like worship   songs ' } },
+        { name: 'remember_preference', args: { text: 'Keep answers short' } },
+      ),
+    () => textTurn('Tap Save if you want me to remember that.'),
+  ]);
+  const out = await runAssistant(env, 'Bearer t', 'u-p', [{ role: 'user', content: 'remember that I like worship songs' }], { fetchFn: px.fetchFn, dataFetch: fs.fetchFn });
+  const [secret, ok, second] = toolResults(px.sent[1]);
+  assert.deepEqual(secret, { error: 'sensitive_secret' });
+  assert.equal(ok.proposed, true);
+  assert.deepEqual(second, { error: 'one_proposal_per_answer' });
+  assert.deepEqual(out.memoryProposal, { text: 'I like worship songs' });
+  assert.ok(fs.calls.length > 0 && fs.calls.every((c) => c.kind !== 'write'), 'the Worker never writes memory');
+});
+
+await test('a proposal that is already remembered, or memory that is full, is not proposed again', async () => {
+  const items = Array.from({ length: 20 }, (_, i) => ({ id: `m${i}`, text: `Preference ${i}` }));
+  const px = scripted([() => toolTurn({ name: 'remember_preference', args: { text: 'preference 3' } }), () => textTurn('Already.')]);
+  const out = await runAssistant(env, 'Bearer t', 'u-full', [{ role: 'user', content: 'remember preference 3' }], { fetchFn: px.fetchFn, loadMemory: async () => ({ enabled: true, items, available: true }) });
+  assert.equal(toolResults(px.sent[1])[0].error, 'memory_full');
+  assert.equal(out.memoryProposal, null);
+  const px2 = scripted([() => toolTurn({ name: 'remember_preference', args: { text: 'preference 3' } }), () => textTurn('Already.')]);
+  await runAssistant(env, 'Bearer t', 'u-dup', [{ role: 'user', content: 'remember preference 3' }], { fetchFn: px2.fetchFn, loadMemory: async () => ({ enabled: true, items: items.slice(0, 5), available: true }) });
+  assert.deepEqual(toolResults(px2.sent[1])[0], { note: 'already_remembered' });
+});
+
+await test('if memory cannot be read, the chat still answers, without memory', async () => {
+  const px = scripted([() => textTurn('Hello!')]);
+  const out = await runAssistant(env, 'Bearer t', 'u-x', [{ role: 'user', content: 'hi' }], { fetchFn: px.fetchFn, dataFetch: async () => json({ error: {} }, 500) });
+  assert.equal(out.reply, 'Hello!');
+  assert.equal(px.sent[0].messages.filter((m) => m.role === 'system').length, 1);
+});
+
+await test('the streamed done event carries the memory proposal, like the JSON reply', async () => {
+  const res = assistantStreamResponse(env, 'Bearer t', 'u-s', [{ role: 'user', content: 'remember I like choirs' }], {}, {
+    fetchFn: (() => {
+      const turns = [() => sse(toolChunks('remember_preference', JSON.stringify({ text: 'I like choirs' }))), () => sse(textChunks('Tap Save.'))];
+      let i = 0;
+      return async () => turns[i++]();
+    })(),
+    loadMemory: noMemory,
+  });
+  const events = await readEvents(res);
+  const done = events.find((e) => e.type === 'done');
+  assert.deepEqual(done.data.memoryProposal, { text: 'I like choirs' });
 });
 
 console.log(`\nPraxiom Level 3: ${passed} tests passed`);

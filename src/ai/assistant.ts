@@ -2,6 +2,7 @@ import { fetch as streamingFetch } from 'expo/fetch';
 import { auth } from '@/api/firebase';
 import { CONFIG } from '@/constants/config';
 import { parseCards, type AssistantCard } from '@/ai/cards';
+import { checkMemoryText } from '@/ai/memoryRules';
 import { AssistantError, runAssistantStream, type StreamHandlers } from '@/ai/streamCore';
 
 export interface AssistantMessage {
@@ -40,6 +41,8 @@ export interface AssistantReply {
   navigate: string | null;
   /** Verified content cards, built from records the assistant read. See cards.ts. */
   cards: AssistantCard[];
+  /** A preference Praxiom offers to remember. Nothing is saved unless the person taps Save. */
+  memoryProposal: { text: string } | null;
 }
 
 /** The screens the assistant may open, mapped to real app routes. Anything else is ignored. */
@@ -59,6 +62,7 @@ export const ASSISTANT_TARGETS: Record<string, { route: 'Tabs' | 'Stack'; screen
   invite: { route: 'Stack', screen: 'ReferralDashboard' },
   feedback: { route: 'Stack', screen: 'Feedback' },
   profile: { route: 'Stack', screen: 'Profile' },
+  memory: { route: 'Stack', screen: 'PraxiomMemory' },
 };
 
 export { AssistantError, AssistantInterrupted } from '@/ai/streamCore';
@@ -84,7 +88,15 @@ export function normalizeReply(data: unknown): AssistantReply {
     sources: Array.isArray(d.sources) ? (d.sources as AssistantSource[]) : [],
     navigate: typeof d.navigate === 'string' && ASSISTANT_TARGETS[d.navigate] ? d.navigate : null,
     cards: parseCards(d.cards),
+    memoryProposal: readProposal(d.memoryProposal),
   };
+}
+
+/** A memory proposal is shown only if it passes the same checks as a saved memory. */
+function readProposal(value: unknown): { text: string } | null {
+  const text = value && typeof value === 'object' ? (value as { text?: unknown }).text : undefined;
+  const checked = checkMemoryText(text);
+  return checked.ok ? { text: checked.text } : null;
 }
 
 async function idToken(): Promise<string> {

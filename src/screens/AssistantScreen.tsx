@@ -7,6 +7,7 @@ import { BottomTabBarHeightContext } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
 import { ASSISTANT_TARGETS, AssistantError, AssistantInterrupted, streamAssistant, type AssistantMessage, type ShownItem } from '@/ai/assistant';
 import { cardTarget, type AssistantCard } from '@/ai/cards';
+import { saveMemoryItem } from '@/ai/memory';
 import { groupByDate, loadConversations, previewOf, syncConversations, titleFrom, type Conversation, type StoredTurn } from '@/ai/chatHistory';
 import { useAuth } from '@/auth/AuthContext';
 import { Screen } from '@/components/Screen';
@@ -310,6 +311,7 @@ export function AssistantScreen() {
         sources: answer.sources,
         navigate: answer.navigate,
         cards: answer.cards,
+        ...(answer.memoryProposal ? { memoryProposal: { text: answer.memoryProposal.text, state: 'pending' as const } } : {}),
       };
       commit(withConversation(latest.current, id, titleFrom(question), [...sent, reply], replyAt));
     } catch (e) {
@@ -332,6 +334,29 @@ export function AssistantScreen() {
   };
 
   const stop = () => abortRef.current?.abort();
+
+  /** The person's answer to "Remember this?". Saving writes to their own account; nothing is saved otherwise. */
+  const [memoryBusy, setMemoryBusy] = useState<string | null>(null);
+  const answerMemory = async (chatId: string, turn: StoredTurn, save: boolean) => {
+    if (!turn.memoryProposal || memoryBusy) return;
+    const setState = (state: 'saved' | 'declined') =>
+      commit(
+        latest.current.map((c) =>
+          c.id === chatId ? { ...c, turns: c.turns.map((x) => (x.id === turn.id && x.memoryProposal ? { ...x, memoryProposal: { ...x.memoryProposal, state } } : x)) } : c,
+        ),
+      );
+    if (!save) return setState('declined');
+    if (!uid) return setError('Sign in to let Praxiom remember things.');
+    setMemoryBusy(turn.id);
+    try {
+      await saveMemoryItem(uid, turn.memoryProposal.text);
+      setState('saved');
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : 'That could not be saved. Please try again.');
+    } finally {
+      setMemoryBusy(null);
+    }
+  };
 
   const newChat = () => {
     setActiveId(null);
@@ -569,6 +594,33 @@ export function AssistantScreen() {
             </Pressable>
           ) : null}
 
+          {item.memoryProposal && active ? (
+            <View style={styles.memory} accessibilityLabel={`Praxiom offers to remember: ${item.memoryProposal.text}`}>
+              <Text style={styles.label}>Remember this?</Text>
+              <Text style={styles.cardTitle}>{item.memoryProposal.text}</Text>
+              {item.memoryProposal.state === 'pending' ? (
+                <View style={styles.memoryActions}>
+                  <Pressable
+                    onPress={() => void answerMemory(active.id, item, true)}
+                    disabled={memoryBusy !== null}
+                    style={({ pressed }) => [styles.memorySave, pressed && styles.pressed]}
+                    accessibilityRole="button"
+                    accessibilityLabel="Save this to Praxiom memory"
+                  >
+                    {memoryBusy === item.id ? <ActivityIndicator size="small" color={colors.onAccent} /> : <Text style={styles.memorySaveText}>Save</Text>}
+                  </Pressable>
+                  <Pressable onPress={() => void answerMemory(active.id, item, false)} disabled={memoryBusy !== null} hitSlop={8} accessibilityRole="button">
+                    <Text style={styles.openText}>Not now</Text>
+                  </Pressable>
+                </View>
+              ) : (
+                <Pressable onPress={() => nav.navigate('PraxiomMemory')} accessibilityRole="link">
+                  <Text style={styles.cardText}>{item.memoryProposal.state === 'saved' ? 'Saved to Praxiom memory. Manage it here.' : 'Not saved.'}</Text>
+                </Pressable>
+              )}
+            </View>
+          ) : null}
+
           {item.role === 'assistant' ? (
             <Pressable onPress={() => void copy(item)} hitSlop={8} style={styles.copy} accessibilityRole="button" accessibilityLabel="Copy response">
               <Ionicons name={copiedId === item.id ? 'checkmark' : 'copy-outline'} size={14} color={colors.textMuted} />
@@ -608,6 +660,9 @@ export function AssistantScreen() {
             </Pressable>
             <Pressable onPress={() => setHistoryOpen(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Chat history">
               <Ionicons name="time-outline" size={20} color={colors.textMuted} />
+            </Pressable>
+            <Pressable onPress={() => nav.navigate('PraxiomMemory')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Praxiom memory">
+              <Ionicons name="bulb-outline" size={20} color={colors.textMuted} />
             </Pressable>
           </View>
         }
@@ -780,6 +835,10 @@ const styles = StyleSheet.create({
   cardText: { ...t.caption, color: colors.textMuted },
   linkText: { ...t.caption, color: colors.accent },
   open: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
+  memory: { gap: 6, marginTop: 10, padding: 12, borderRadius: radius.md, borderWidth: 1, borderColor: colors.accent, backgroundColor: colors.accentSoft },
+  memoryActions: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 4 },
+  memorySave: { minWidth: 72, alignItems: 'center', paddingVertical: 8, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: colors.accent },
+  memorySaveText: { ...t.small, color: colors.onAccent, fontWeight: '800' },
   openText: { ...t.small, color: colors.accent, fontWeight: '700' },
   typing: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8 },
   stop: { ...t.small, color: colors.danger, fontWeight: '700' },

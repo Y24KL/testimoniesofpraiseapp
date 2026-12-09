@@ -34,16 +34,16 @@ const TYPES = POOL_SPEC.map((s) => s.type);
 const ACTIVITY_TYPES = { testimony: 'testimony', written: 'written', article: 'article', lyrical: 'lyrical' };
 
 export const REASON_TEXT = {
-  interest: (tag) => `Because you enjoy ${LABEL[tag] ?? tag} content`,
-  affinity: (tag) => `You often explore ${LABEL[tag] ?? tag}`,
+  interest: (tag) => `Because you enjoy ${INTEREST_LABEL[tag] ?? tag} content`,
+  affinity: (tag) => `You often explore ${INTEREST_LABEL[tag] ?? tag}`,
   similar: () => 'Similar to what you watched',
-  new_in: (tag) => `New in ${LABEL[tag] ?? tag}`,
+  new_in: (tag) => `New in ${INTEREST_LABEL[tag] ?? tag}`,
   featured: () => 'Featured',
   fresh: () => 'New on T.O.P',
   explore: () => 'Something different for you',
   continue: () => 'Continue where you left off',
 };
-const LABEL = { healing: 'healing', salvation: 'salvation', deliverance: 'deliverance', miracles: 'miracle', finances: 'financial breakthrough', family: 'family', marriage: 'marriage', youth: 'youth', faith: 'faith', hope: 'hope and encouragement', worship: 'worship', missions: 'missions' };
+export const INTEREST_LABEL = { healing: 'healing', salvation: 'salvation', deliverance: 'deliverance', miracles: 'miracle', finances: 'financial breakthrough', family: 'family', marriage: 'marriage', youth: 'youth', faith: 'faith', hope: 'hope and encouragement', worship: 'worship', missions: 'missions' };
 
 // ---------------- Firestore (caller's token) ----------------
 const base = (env) => `https://firestore.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents`;

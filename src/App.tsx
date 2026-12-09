@@ -20,6 +20,7 @@ import { usePushLifecycle } from '@/notifications/usePushLifecycle';
 import { VoiceoverProvider, useVoiceover } from '@/voiceover/VoiceoverProvider';
 import { TutorialOverlay } from '@/voiceover/TutorialOverlay';
 import { ReferralCoordinator } from '@/referrals/ReferralCoordinator';
+import { UpdatePrompt } from '@/update/UpdatePrompt';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -106,6 +107,8 @@ export default function App() {
             <AudioPlayerProvider>
               <VoiceoverProvider>
                 <Shell />
+                {/* Above everything, signed in or not: tells people who installed the APK directly about new versions. */}
+                <UpdatePrompt />
               </VoiceoverProvider>
             </AudioPlayerProvider>
           </DownloadsProvider>

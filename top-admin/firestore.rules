@@ -53,6 +53,21 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // In-app update prompt (System → App Updates in the portal). Public, so it also works before sign-in.
+    // latestVersion / minVersion are "x.y.z"; the download link must be https.
+    match /settings/appUpdate {
+      allow read: if true;
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['latestVersion', 'minVersion', 'message', 'downloadUrl', 'updatedAt'])
+        && request.resource.data.latestVersion is string && request.resource.data.latestVersion.matches('^[0-9]{1,3}[.][0-9]{1,3}[.][0-9]{1,3}$')
+        && request.resource.data.minVersion is string
+        && (request.resource.data.minVersion == '' || request.resource.data.minVersion.matches('^[0-9]{1,3}[.][0-9]{1,3}[.][0-9]{1,3}$'))
+        && request.resource.data.message is string && request.resource.data.message.size() <= 300
+        && request.resource.data.downloadUrl is string && request.resource.data.downloadUrl.matches('^https://[^ ]{1,490}$')
+        && request.resource.data.updatedAt == request.time;
+    }
+
     // Live stream settings (a single document).
     match /settings/live {
       allow read: if signedIn();

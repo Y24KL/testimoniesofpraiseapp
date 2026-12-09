@@ -61,7 +61,13 @@ export const NAV: NavGroup[] = [
     ],
   },
   { title: 'Growth', items: [{ name: 'referrals', label: 'Referrals', icon: 'userPlus' }] },
-  { title: 'System', items: [{ name: 'data', label: 'Data Management', icon: 'database' }] },
+  {
+    title: 'System',
+    items: [
+      { name: 'appUpdates', label: 'App Updates', icon: 'smartphone' },
+      { name: 'data', label: 'Data Management', icon: 'database' },
+    ],
+  },
 ];
 
 const ALL = NAV.flatMap((g) => g.items.map((i) => ({ ...i, group: g.title })));

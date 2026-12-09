@@ -20,6 +20,7 @@ import { sendTestNotification, testDeliveryStatus, TestInputError } from './noti
 import { lookupAuthUsers, parseSendRequest, sendSupportMessage, SupportInputError } from './support.js';
 import { MAX_ITEMS_PER_REQUEST, suggestTags } from './tags.js';
 import { homeSections } from './recommend.js';
+import { buildBriefing } from './briefing.js';
 import { handleReferralRequest, REFERRAL_PREFIX } from './referrals/routes.js';
 
 // Durable Object that counts Praxiom chat requests in progress across the whole account (see praxiomGate.js).
@@ -295,6 +296,18 @@ async function handle(request, env, ctx) {
         } else {
           result = await homeSections(env, authorization, caller.uid, body);
           if (cache) await cache.put(key, new Response(JSON.stringify(result), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=300' } })).catch(() => undefined);
+        }
+      } else if (pathname === '/api/ai/briefing') {
+        // What Praxiom shows when it opens: live now, continue, picks for you, new this week. No model call; every
+        // item is a real read with the caller's token. Cached per person for 2 minutes to keep reads low.
+        const cache = globalThis.caches?.default;
+        const key = new Request(`https://cache.top.internal/briefing/v1/${encodeURIComponent(caller.uid)}`);
+        const hit = cache ? await cache.match(key).then((r) => r?.json()).catch(() => null) : null;
+        if (hit) {
+          result = hit;
+        } else {
+          result = await buildBriefing(env, authorization, caller.uid);
+          if (cache) await cache.put(key, new Response(JSON.stringify(result), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=120' } })).catch(() => undefined);
         }
       } else if (pathname === '/api/ai/suggest-tags') {
         // Admin only: interest-tag suggestions for content (Praxiom, with a keyword fallback).

@@ -7,6 +7,7 @@ import { BottomTabBarHeightContext } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
 import { ASSISTANT_TARGETS, AssistantError, AssistantInterrupted, streamAssistant, type AssistantMessage, type ShownItem } from '@/ai/assistant';
 import { cardTarget, type AssistantCard } from '@/ai/cards';
+import { isEmptyBriefing, loadBriefing, type Briefing } from '@/ai/briefing';
 import { saveMemoryItem } from '@/ai/memory';
 import { readAloudAvailable, speak, startListening, stopSpeaking, voiceInputAvailable, type Listening } from '@/ai/voice';
 import { speakableText, withTranscript } from '@/ai/voiceText';
@@ -235,6 +236,17 @@ export function AssistantScreen() {
       hide.remove();
     };
   }, [tabBarHeight]);
+
+  // ---------------- briefing: what is worth attention right now (real reads, no model call) ----------------
+  const [briefing, setBriefing] = useState<Briefing | null>(null);
+  useEffect(() => {
+    if (!uid || activeId) return;
+    let alive = true;
+    void loadBriefing().then((b) => alive && setBriefing(b));
+    return () => {
+      alive = false;
+    };
+  }, [uid, activeId]);
 
   // ---------------- voice ----------------
   // Mic: what is heard is shown in the box as it comes in; the person reviews it and taps Send.
@@ -500,6 +512,51 @@ export function AssistantScreen() {
       <Text style={styles.hello}>Hello! I’m Praxiom, your AI assistant here in the Testimonies of Praise app.</Text>
       <Text style={styles.howCan}>How can I help you today?</Text>
       <Text style={styles.hint}>{WELCOME_HINT}</Text>
+      {briefing && !isEmptyBriefing(briefing) ? (
+        <View style={styles.briefing} accessibilityLabel="Right now for you">
+          <Text style={styles.sectionTitle}>Right now for you</Text>
+          {[briefing.live, briefing.continue].filter((c): c is AssistantCard => c !== null).map((c) => (
+            <Pressable
+              key={`${c.kind}-${c.id}`}
+              onPress={() => openCard(c)}
+              style={({ pressed }) => [styles.card, c.kind === 'live' && styles.liveCard, pressed && styles.pressed]}
+              accessibilityRole="link"
+              accessibilityLabel={`${c.kind === 'live' ? 'Live now' : 'Continue'}: ${c.title}`}
+            >
+              <Text style={[styles.label, c.kind === 'live' && { color: colors.accent }]}>{c.kind === 'live' ? '● LIVE NOW' : 'CONTINUE'}</Text>
+              <Text style={styles.cardTitle} numberOfLines={2}>{c.title}</Text>
+              {c.subtitle ? <Text style={styles.cardText} numberOfLines={1}>{c.subtitle}</Text> : null}
+            </Pressable>
+          ))}
+          {briefing.picks.length ? (
+            <>
+              <Text style={styles.label}>{briefing.personalised ? 'PICKED FOR YOU' : 'FEATURED'}</Text>
+              {briefing.picks.map((c) => (
+                <Pressable
+                  key={`${c.kind}-${c.id}`}
+                  onPress={() => openCard(c)}
+                  style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+                  accessibilityRole="link"
+                  accessibilityLabel={`${CARD_LABEL[c.kind]}: ${c.title}`}
+                >
+                  <Text style={styles.label}>{CARD_LABEL[c.kind]}</Text>
+                  <Text style={styles.cardTitle} numberOfLines={2}>{c.title}</Text>
+                  {c.subtitle ? <Text style={styles.cardText} numberOfLines={1}>{c.subtitle}</Text> : null}
+                </Pressable>
+              ))}
+            </>
+          ) : null}
+          {briefing.prompts.length ? (
+            <View style={styles.chips}>
+              {briefing.prompts.map((p) => (
+                <Pressable key={p.label} onPress={() => runSuggestion(p.prompt)} style={styles.chip} accessibilityRole="button">
+                  <Text style={styles.chipText} numberOfLines={1}>{p.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
       <View style={styles.grid}>
         {SUGGESTIONS.map((s) => (
           <Pressable
@@ -884,6 +941,8 @@ const styles = StyleSheet.create({
   storage: { ...t.caption, color: colors.textSubtle, marginLeft: 'auto' },
   list: { padding: 16, gap: 14, flexGrow: 1 },
   welcome: { gap: 10, paddingVertical: 12 },
+  briefing: { gap: 8, padding: 12, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  liveCard: { borderColor: colors.accent },
   hello: { ...t.h2, color: colors.text },
   howCan: { ...t.body, color: colors.text },
   hint: { ...t.small, color: colors.textMuted, marginBottom: 6 },

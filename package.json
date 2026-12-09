@@ -32,6 +32,7 @@
     "test:assistant-stream": "node --experimental-strip-types --no-warnings tests/assistantStream.test.mjs",
     "test:praxiom-memory": "node --experimental-strip-types --no-warnings tests/praxiomMemory.test.mjs",
     "test:praxiom-voice": "node --experimental-strip-types --no-warnings tests/praxiomVoice.test.mjs",
+    "test:praxiom-briefing": "node --experimental-strip-types --no-warnings tests/praxiomBriefing.test.mjs",
     "test:editorial": "node --experimental-strip-types --no-warnings tests/editorial.test.mjs",
     "test:content-tags": "node --experimental-strip-types --no-warnings tests/contentTags.test.mjs",
     "test:push-registration": "node --experimental-strip-types --no-warnings tests/pushRegistration.test.mjs",

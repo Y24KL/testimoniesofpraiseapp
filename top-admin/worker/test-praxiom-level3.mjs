@@ -8,9 +8,10 @@
 import assert from 'node:assert/strict';
 import { assistantStreamResponse, runAssistant, shownNote, validateContext, validateToolCall } from './src/assistant.js';
 import { encodeFields } from './src/firestoreRest.js';
+import { buildBriefing } from './src/briefing.js';
 import { mergeToolCallDeltas, parseStreamChunk, praxiomChatStream } from './src/praxiom.js';
 import { acquireChatSlot } from './src/praxiomGate.js';
-import { readJsonLimited, AI_MAX_BODY_BYTES } from './src/index.js';
+import worker, { readJsonLimited, AI_MAX_BODY_BYTES } from './src/index.js';
 import { resetLocalGateForTests } from './src/praxiomGate.js';
 
 // Tests never reach the network: anything not faked fails at once (and is handled as an unavailable read).
@@ -520,6 +521,72 @@ await test('the streamed done event carries the memory proposal, like the JSON r
   const events = await readEvents(res);
   const done = events.find((e) => e.type === 'done');
   assert.deepEqual(done.data.memoryProposal, { text: 'I like choirs' });
+});
+
+// ---------------- Stage 6: the briefing (no model call) ----------------
+await test('briefing: live now, continue, picks with reasons, new this week, and questions that fit', async () => {
+  let modelCalls = 0;
+  const b = await buildBriefing(env, 'Bearer t', 'u-b', {
+    fetchFn: async () => {
+      modelCalls += 1;
+      throw new Error('no network');
+    },
+    liveStatus: async () => ({ isLive: true, title: 'Sunday service' }),
+    homeSections: async () => ({
+      personalized: true,
+      continue: [{ type: 'testimony', id: 't1', title: 'A very long testimony title that keeps going on', positionSec: 75 }],
+      forYou: [
+        { type: 'written', id: 'w1', title: 'Healed', reasonText: 'Because you enjoy healing content' },
+        { type: 'loveworld', id: 's1', title: 'Song', reasonText: 'New on T.O.P' },
+        { type: 'article', id: 'a1', title: 'News', reasonText: 'Featured' },
+        { type: 'lyrical', id: 'l1', title: 'Fourth', reasonText: '' },
+      ],
+      featured: [],
+    }),
+    recentPublished: async () => [{}, {}, {}],
+  });
+  assert.equal(modelCalls, 0, 'no model and no unexpected network');
+  assert.equal(b.live.title, 'Sunday service');
+  assert.deepEqual([b.continue.kind, b.continue.id, b.continue.subtitle], ['testimony', 't1', 'Continue from 1:15']);
+  assert.deepEqual(b.picks.map((c) => [c.kind, c.subtitle]), [['written', 'Because you enjoy healing content'], ['singers', 'New on T.O.P'], ['article', 'Featured']]);
+  assert.ok(b.picks.every((c) => c.verified === true && c.deepLink.startsWith('testimoniesofpraise://')));
+  assert.equal(b.newThisWeek, 3);
+  assert.deepEqual(b.prompts.map((p) => p.label), ['What’s on live now?', 'Continue “A very long testimony title tha…”', '3 new this week', 'Recommend something for me']);
+  assert.equal(b.personalised, true);
+});
+
+await test('briefing: personal recommendations off shows featured only; failing parts are left out, not guessed', async () => {
+  const b = await buildBriefing(env, 'Bearer t', 'u-off', {
+    liveStatus: async () => {
+      throw new Error('down');
+    },
+    homeSections: async () => ({ personalized: false, continue: [], forYou: [], featured: [{ type: 'testimony', id: 't9', title: 'Featured one', reasonText: 'Featured' }] }),
+    recentPublished: async () => {
+      throw new Error('down');
+    },
+  });
+  assert.equal(b.live, null);
+  assert.equal(b.newThisWeek, null);
+  assert.equal(b.personalised, false);
+  assert.deepEqual(b.picks.map((c) => c.id), ['t9']);
+  assert.deepEqual(b.prompts.map((p) => p.label), ['Recommend something for me']);
+  const empty = await buildBriefing(env, 'Bearer t', 'u-none', { liveStatus: async () => ({ isLive: false }), homeSections: async () => { throw new Error('x'); }, recentPublished: async () => [] });
+  assert.deepEqual([empty.live, empty.continue, empty.picks, empty.prompts], [null, null, [], []]);
+});
+
+await test('briefing reads use the caller’s token only (real data functions, fake Firestore)', async () => {
+  const fs = fakeFirestore({ docs: { 'settings/live': { isLive: false } } });
+  await buildBriefing(env, 'Bearer caller', 'u-tok', { fetchFn: fs.fetchFn, homeSections: async () => ({ personalized: false, continue: [], forYou: [], featured: [] }) });
+  assert.ok(fs.calls.length >= 4);
+  assert.ok(fs.calls.every((c) => c.auth === 'Bearer caller'));
+  assert.ok(fs.calls.every((c) => c.kind !== 'write'));
+});
+
+await test('the new endpoints refuse calls without a sign-in', async () => {
+  for (const path of ['/api/ai/briefing', '/api/ai/assistant/stream', '/api/ai/assistant']) {
+    const res = await worker.fetch(new Request(`https://w${path}`, { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json' } }), env, {});
+    assert.equal(res.status, 401, path);
+  }
 });
 
 console.log(`\nPraxiom Level 3: ${passed} tests passed`);

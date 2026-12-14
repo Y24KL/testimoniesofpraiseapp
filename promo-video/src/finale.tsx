@@ -17,9 +17,12 @@ const pick = <T,>(k: K, land: T, port: T, square: T) => (k === 'land' ? land : k
 const fit = (lines: Line[], width: number, max: number) => Math.min(max, width / (Math.max(...lines.map((l) => l.t.length)) * 0.78));
 
 const URL_TEXT = timeline.typing.text; // www.testimoniesofpraiseapp.com/#/download
-const QR_START = 1346;
-const SEARCH_START = 1508;
-const FINAL_START = 1704;
+export const QR_START = 1301;
+export const SEARCH_START = 1444;
+export const FINAL_START = 1656;
+const QR_DUR = SEARCH_START - QR_START;
+const SEARCH_DUR = FINAL_START - SEARCH_START;
+const FINAL_DUR = timeline.durationInFrames - FINAL_START;
 /** seconds on the master clock -> frame relative to a shot */
 const rel = (sec: number, start: number) => sec * 30 - start;
 
@@ -71,7 +74,7 @@ const StorePill: React.FC<{ size: number; delay: number }> = ({ size, delay }) =
 export const QrShot: React.FC = () => {
   const { kind, W, H, u } = useLayout();
   const lines: Line[] = [{ t: 'Scan the' }, { t: 'QR code', s: 'gold' }];
-  const toDl = Math.round(rel(47.17, QR_START)); // "to download the app on LoveWorld App Store today"
+  const toDl = Math.round(rel(45.05, QR_START)); // "to download the app on LoveWorld App Store today"
   const scan: [number, number] = [8, Math.round(rel(timeline.sfx.scan[0], QR_START))];
   const sub = (size: number) => (
     <div style={{ fontFamily: FONT, fontWeight: 700, fontSize: size, color: C.muted, opacity: interpolate(useCurrentFrame(), [toDl - 4, toDl + 6], [0, 1], clamp), marginTop: size * 0.9, marginBottom: size * 0.6 }}>
@@ -81,7 +84,7 @@ export const QrShot: React.FC = () => {
   if (kind === 'port') {
     const q = W * 0.7;
     return (
-      <Shot dur={162} push={0.02}>
+      <Shot dur={QR_DUR} push={0.02}>
         <BgPurple />
         <AbsoluteFill style={{ alignItems: 'center', paddingTop: H * 0.07 }}>
           <Tag text="Download today" theme="dark" size={30 * u} />
@@ -96,7 +99,7 @@ export const QrShot: React.FC = () => {
   }
   const q = H * pick(kind, 0.66, 0, 0.5);
   return (
-    <Shot dur={162} push={0.02}>
+    <Shot dur={QR_DUR} push={0.02}>
       <BgPurple />
       <div style={{ position: 'absolute', left: W * 0.07, top: H * pick(kind, 0.26, 0, 0.24), width: W * pick(kind, 0.46, 0, 0.4) }}>
         <Tag text="Download today" theme="dark" size={pick(kind, 26, 26, 20) * u} />
@@ -157,7 +160,7 @@ export const SearchShot: React.FC = () => {
   // camera: push in on the search box while typing, release for the results, then dive into the result
   const zoomIn = interpolate(f, [click, click + 14], [1, pick(kind, 1.32, 1.18, 1.25)], { ...clamp, easing: ease });
   const zoomOut = interpolate(f, [enter - 1, enter + 3], [0, 1], { ...clamp, easing: ease });
-  const dive = interpolate(f, [rClick + 1, 196], [0, 1], { ...clamp, easing: (t) => t * t * t });
+  const dive = interpolate(f, [rClick + 1, SEARCH_DUR], [0, 1], { ...clamp, easing: (t) => t * t * t });
   const cam = zoomIn + (1 - zoomIn) * zoomOut;
   const rz = interpolate(f, [enter + 4, enter + 16], [1, pick(kind, 1.45, 1.25, 1.4)], { ...clamp, easing: ease });
   const boxY = ph * pick(kind, 0.5, 0.45, 0.5);
@@ -182,7 +185,7 @@ export const SearchShot: React.FC = () => {
       };
   const downA = interpolate(f, [click, click + 3, click + 10], [0, 1, 0], clamp);
   const downB = interpolate(f, [rClick, rClick + 3, rClick + 10], [0, 1, 0], clamp);
-  const showCursor = results ? f < 196 : f < click + 16;
+  const showCursor = results ? f < SEARCH_DUR : f < click + 16;
   const keycap = interpolate(f, [enter - 2, enter + 2, enter + 10, enter + 16], [0, 1, 1, 0], clamp);
   const hover = results && f > rClick - 6;
 
@@ -283,7 +286,7 @@ export const SearchShot: React.FC = () => {
           Enter ↵
         </div>
       </AbsoluteFill>
-      <AbsoluteFill style={{ background: '#2E0044', opacity: interpolate(f, [186, 196], [0, 1], clamp) }} />
+      <AbsoluteFill style={{ background: '#2E0044', opacity: interpolate(f, [SEARCH_DUR - 8, SEARCH_DUR], [0, 1], clamp) }} />
     </AbsoluteFill>
   );
 };
@@ -319,8 +322,8 @@ const UrlBar: React.FC<{ width: number; size: number; delay: number; split?: boo
 export const FinalShot: React.FC = () => {
   const f = useCurrentFrame();
   const { kind, W, H, u } = useLayout();
-  const thanks = Math.round(rel(57.14, FINAL_START));
-  const bless = Math.round(rel(57.75, FINAL_START));
+  const thanks = Math.round(rel(55.12, FINAL_START));
+  const bless = Math.round(rel(55.6, FINAL_START));
   const intro = interpolate(f, [0, 10], [1, 0], clamp);
   const logo = useSpring(2, 14);
   const logoW = pick(kind, 300, 420, 260) * u;
@@ -391,7 +394,7 @@ export const FinalShot: React.FC = () => {
     );
   }
   return (
-    <Shot dur={216} push={0.015}>
+    <Shot dur={FINAL_DUR} push={0.015}>
       <BgPurple />
       {body}
       <AbsoluteFill style={{ background: '#2E0044', opacity: intro }} />

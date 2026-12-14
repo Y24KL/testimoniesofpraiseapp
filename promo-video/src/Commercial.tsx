@@ -44,9 +44,11 @@ export const Commercial: React.FC = () => {
       <Footnote />
       <Captions />
       {/* The owner's ElevenLabs narration ("Brian") drives the whole timeline. */}
-      <Audio src={staticFile(timeline.voiceover)} volume={1} />
-      <Audio src={staticFile('audio/song.wav')} volume={(f) => (f < 1752 ? 0.22 : interpolate(f, [1752, 1776], [0.22, 0.5], clamp))} />
-      <Audio src={staticFile('audio/sfx.wav')} volume={0.55} />
+      <Sequence from={Math.round(timeline.voiceoverOffset * timeline.fps)} layout="none">
+        <Audio src={staticFile(timeline.voiceover)} volume={1} />
+      </Sequence>
+      <Audio src={staticFile('audio/song.wav')} volume={(f) => (f < 168 ? interpolate(f, [0, 168], [0.08, 0.22], clamp) : f < 1700 ? 0.22 : interpolate(f, [1700, 1724], [0.22, 0.5], clamp))} />
+      <Audio src={staticFile('audio/sfx.wav')} volume={0.3} />
     </AbsoluteFill>
   );
 };

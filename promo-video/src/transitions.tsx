@@ -9,7 +9,7 @@ import { C, GOLD_GRAD, clamp } from './ui/kit';
 
 export const TRANS = 16;
 /** Shots (by index in SHOTS) that bring their own transition. */
-export const NO_TRANSITION = [16];
+export const NO_TRANSITION = [14];
 
 const io = Easing.bezier(0.65, 0, 0.35, 1);
 const p = (f: number, a: number, b: number) => interpolate(f, [a, b], [0, 1], { ...clamp, easing: io });
@@ -19,7 +19,7 @@ const ORDER: Kind[] = ['panel', 'circle', 'slide', 'zoom', 'doors'];
 
 export const Transition: React.FC<{ kind: number; children: React.ReactNode }> = ({ kind, children }) => {
   const f = useCurrentFrame();
-  const k = ORDER[kind % ORDER.length];
+  const k = ORDER[(kind + 2) % ORDER.length]; // shot 1 (after the opener) gets the zoom-flash
   if (f >= TRANS + 2) return <>{children}</>;
 
   if (k === 'panel') {

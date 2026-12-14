@@ -1,4 +1,4 @@
-# Render report: T.O.P. commercial (voiceover cut, 64 s)
+# Render report: T.O.P. commercial (cinematic opener, 60 s)
 
 Rendered with Remotion 4.0.549 (headless Chrome, H.264 CRF 16), 4 CPU cores, 22 min for all three.
 Audio was then loudness-normalised to -16 LUFS (AAC 320 kb/s, 48 kHz); the video stream was copied unchanged.
@@ -10,19 +10,18 @@ Audio was then loudness-normalised to -16 LUFS (AAC 320 kb/s, 48 kHz); the video
 | TOP-Commercial-1x1.mp4  | 2160×2160 | 30 | 1920 | 64.0 s | AAC 48 kHz stereo | −16.0 LUFS, true peak −1.4 dBFS | 85 MB |
 
 ## This version
-- The owner's ElevenLabs voiceover drives the whole cut: shot cuts, captions and kinetic
-  headlines follow its phrases (see voiceover-script.md).
-- New ending: QR code scene (44.9 s), search sequence typing www.testimoniesofpraiseapp.com/#/download
-  in time with the voice (50.3 s), then URL + QR held on screen (56.8–64 s). The QR code was decoded and
-  opens the app's LoveWorld App Store page.
-- Extra sound design: keystrokes per typed character, mouse clicks, Enter, word pops, scan beep, risers.
-- Length is 64 s (was 60 s) so the QR code and URL stay up long enough to scan and read.
+- New voiceover (second ElevenLabs take, 55.6 s), placed 1.0 s in; the whole cut is retimed to it.
+  Length back to 60 s.
+- Cinematic opener (0-7.9 s, `src/opener/`): dark atmospheric space, volumetric light, 3D golden
+  dust with depth of field, kinetic type for the two opening lines, energy trails converging,
+  logo revealed by light on "Welcome", lens streak and shockwave, light-sweep hand-over.
+  Own sound design: sub-bass drone, orchestral riser, shimmer, reveal impact, sweep.
+  Built with Remotion + CSS/SVG (GSAP, Three.js and Lottie are not installed and were not needed).
+- Sound effects about half as loud as before. "EXPERIENCE" on the logo card is now solid white.
+- Scene transitions and calmer motion from the previous version are kept.
 
-## Style
-Rebuilt to follow the requested reference promo: 18 shots with hard cuts; purple-gradient and
-light studio backgrounds (stripes, split, paper-cut waves, wedges); front-facing phones that slide
-in and settle; three-phone line-ups; a 360-degree turntable; stacked solid / outline / gold
-uppercase headlines built word by word.
+## Previous version
+- Owner's first voiceover; QR code, search sequence and URL call-to-action ending (still in use).
 
 ## Earlier changes
 - Real app screenshots on the phones (personal details removed); the app's own song as music.

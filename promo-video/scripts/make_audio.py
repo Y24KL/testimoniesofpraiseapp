@@ -284,6 +284,69 @@ for at in cues["pop"]:
     place(sfx, pop(), at, 0.14)
 for at in cues["scan"]:
     place(sfx, scan_beep(), at, 0.06)
+# ---------------------------------------------------------------- cinematic opener sound design
+OPN = T["opener"]
+R0 = OPN["reveal"]
+
+
+def drone(dur):
+    """Sub-bass and dark pad that swells out of silence and stops at the reveal."""
+    n = int(dur * SR)
+    t = t_axis(n)
+    sub = np.sin(2 * np.pi * 41.2 * t) + 0.5 * np.sin(2 * np.pi * 61.7 * t + 0.3)
+    air = lp(rng.standard_normal(n), 380) * 0.6
+    pad = sum(np.sin(2 * np.pi * fr * t + k) for k, fr in enumerate([123.5, 185.0, 246.9])) * 0.12
+    env = np.clip(t / 2.2, 0, 1) ** 1.6 * (0.6 + 0.4 * np.clip((t - 2.2) / (dur - 2.2), 0, 1))
+    env[-int(0.08 * SR):] *= np.linspace(1, 0, int(0.08 * SR))
+    return (sub * 0.7 + air + pad) * env
+
+
+def string_riser(dur):
+    """Orchestral-style swell: detuned saw-like voices gliding up a fifth, plus noise."""
+    n = int(dur * SR)
+    t = t_axis(n)
+    out = np.zeros(n)
+    for base in (146.8, 220.0, 293.7):
+        for det in (-0.4, 0.0, 0.5):
+            fr = (base + det) * (1 + 0.5 * (t / dur) ** 2)
+            ph = 2 * np.pi * np.cumsum(fr) / SR
+            out += sum(np.sin(ph * h) / h for h in range(1, 6))
+    out = lp(out, 3500) * 0.05 + hp(rng.standard_normal(n), 1500) * 0.15 * (t / dur) ** 3
+    return out * (t / dur) ** 2.4
+
+
+def shimmer_ping(fr):
+    n = int(1.2 * SR)
+    t = t_axis(n)
+    return (np.sin(2 * np.pi * fr * t) + 0.3 * np.sin(2 * np.pi * fr * 2.01 * t)) * np.exp(-t * 4.5)
+
+
+def reveal_hit():
+    """Deep impact plus a bright cymbal-like bloom and a low brass-ish chord."""
+    n = int(3.5 * SR)
+    t = t_axis(n)
+    boom = np.sin(2 * np.pi * (32 + 60 * np.exp(-t * 10)) * t) * np.exp(-t * 1.6)
+    crash = hp(rng.standard_normal(n), 4000) * np.exp(-t * 2.2) * 0.22
+    chord = sum(np.sin(2 * np.pi * fr * t) for fr in (73.4, 110.0, 146.8, 220.0)) * np.exp(-t * 1.1) * 0.12
+    return boom + crash + chord
+
+
+def light_sweep(dur=1.2):
+    n = int(dur * SR)
+    t = t_axis(n)
+    tone = np.sin(2 * np.pi * np.cumsum(900 + 2600 * (t / dur) ** 2) / SR) * 0.15
+    return (whoosh(dur) * 0.9 + tone) * np.sin(np.pi * t / dur)
+
+
+place(sfx, drone(R0), 0.0, 0.55)
+place(sfx, string_riser(R0 - 2.6), 2.6, 0.5)
+for k in range(26):
+    at = 0.6 + rng.uniform(0, R0 - 0.8)
+    place(sfx, shimmer_ping(rng.choice([1760, 2093, 2349, 2637, 3136])), at, rng.uniform(0.01, 0.025), pan=rng.uniform(-0.7, 0.7))
+place(sfx, reveal_hit(), R0, 0.85)
+place(sfx, chime(), R0 + 0.02, 0.05)
+place(sfx, light_sweep(1.2), OPN["sweep"] - 0.35, 0.3)
+
 sfx = reverb(sfx, 1.8, 0.2, seed=3)
 
 

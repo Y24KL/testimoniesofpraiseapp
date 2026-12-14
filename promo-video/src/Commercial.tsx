@@ -26,10 +26,10 @@ export const HAS_VOICEOVER = false;
 const Footnote: React.FC = () => {
   const f = useCurrentFrame();
   const { u, kind } = useLayout();
-  const o = interpolate(f, [330, 350, 1600, 1620], [0, 1, 1, 0], clamp);
+  const o = interpolate(f, [1170, 1180, 1610, 1620], [0, 1, 1, 0], clamp);
   return (
     <div style={{ position: 'absolute', right: 24 * u, top: kind === 'land' ? 20 * u : 24 * u, fontFamily: FONT, fontSize: 14 * u, color: C.subtle, opacity: o * 0.8 }}>
-      App screens simplified for illustration
+      Illustrative screens
     </div>
   );
 };
@@ -44,8 +44,8 @@ export const Commercial: React.FC = () => {
       ))}
       <Footnote />
       <Captions />
-      <Audio src={staticFile('audio/music.wav')} volume={HAS_VOICEOVER ? 0.45 : 0.76} />
-      <Audio src={staticFile('audio/sfx.wav')} volume={0.67} />
+      <Audio src={staticFile('audio/song.wav')} volume={HAS_VOICEOVER ? 0.35 : 0.9} />
+      <Audio src={staticFile('audio/sfx.wav')} volume={0.4} />
       {HAS_VOICEOVER ? <Audio src={staticFile('audio/voiceover.wav')} volume={1} /> : null}
     </AbsoluteFill>
   );

@@ -32,7 +32,7 @@ Total: 98 words.
 1. Record or generate one 60-second WAV (48 kHz) that follows the timings above
    (the subtitle files hold the exact in/out times).
 2. Save it as `promo-video/public/audio/voiceover.wav`.
-3. In `promo-video/src/Commercial.tsx` set `HAS_VOICEOVER = true`. The music then drops to about half volume under the voice.
+3. In `promo-video/src/Commercial.tsx` set `HAS_VOICEOVER = true`. The song then drops to about a third of its volume under the voice; if the song's vocals compete with the narration, lower it further there.
 4. Re-render: `cd promo-video && npm run render`.
 
 The app repository already has an ElevenLabs workflow (`scripts/generate-voiceovers.ts`);

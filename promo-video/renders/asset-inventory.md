@@ -12,6 +12,17 @@
 | Screen labels ("Read testimonies", "TOP RADIO", "ON AIR", "Keeps playing in the background", "Listen any time, on demand.", "How can I help you today?", suggestion chips, "Found in Testimonies of Praise", "Saved / Collections / History", "YOUR INVITATION CODE", "Copy code", "Copy link", "NEXT ACHIEVEMENT", "Achievements", "LIVE NOW", "Live chat") | `src/screens/*`, `src/components/*`, `src/referrals/*` | Phone screens |
 | Example referral code `TOP-7K9M2QX` | placeholder text in `src/referrals/ReferralCodeEntry.tsx` | Referral screen |
 
+## Supplied by the app owner
+
+| Asset | Source | Used in |
+|---|---|---|
+| Real app screenshots: Home, Testimonies, Watch Live, Listen, Menu, Praxiom, Welcome | Screenshots sent by the owner; prepared in `public/screens/` | Phone screens in shots 1-12 |
+| Music: the app's own song | `assets/audio/tutorial-bed.mp3` (the team's own recording; ownership confirmed in `docs/VOICEOVERS.md`), first 60 s, 2.5 s fade-out, loudness-normalised | Whole film (`public/audio/song.wav`) |
+
+Privacy edits to the screenshots: first name removed from the Home greeting; profile photo and
+name on the Menu replaced with a neutral avatar; the Welcome screenshot's phone status bar
+(personal notification icons) cropped off.
+
 ## Feature evidence (only implemented features are shown)
 
 | Feature | Evidence | Shown |
@@ -29,10 +40,10 @@
 
 | Asset | How |
 |---|---|
-| Music bed (D major, 100 BPM, light pop groove) | Synthesised from scratch by `scripts/make_audio.py`; no samples, no third-party recordings |
+| Back-up music bed (not used in the current cut) | Synthesised by `scripts/make_audio.py` (`public/audio/music.wav`) |
 | Sound effects (whooshes, impacts, UI taps, chime, riser) | Synthesised by `scripts/make_audio.py` |
 | Studio backgrounds, kinetic headlines, phone mock-ups (incl. back and 360-degree spin), badge pop | Remotion/CSS components in `src/mg.tsx`, `src/shots.tsx`, `src/ui/` |
-| App screen recreations | `src/ui/screens.tsx`, built from the app's own labels, colours and layout |
+| App screen recreations (My T.O.P., Downloads, Referrals only; marked "Illustrative screens") | `src/ui/screens.tsx`, built from the app's own labels, colours and layout |
 | Thumbnails | Abstract brand-colour gradients (no real or invented testimony imagery) |
 | UI icons | Ionicons 7 (MIT), the same icon family the app uses |
 
@@ -41,8 +52,6 @@
 | Item | Why it matters | Current stand-in |
 |---|---|---|
 | **Voiceover recording** | No TTS credentials in the build environment | Silent narration slot; script and timings in `voiceover-script.md` |
-| **Real app screen recordings or screenshots** | No captures exist in the repo and the app needs Firebase config to run | Recreated screens, labelled on screen "App screens simplified for illustration" |
-| **Real testimony thumbnails and titles** (approved for marketing) | Would make the testimony, live and downloads scenes more authentic | Neutral placeholder bars and abstract artwork |
+| **Screenshots of My T.O.P., Downloads and Referrals** | Not among the supplied screenshots | Recreated screens, labelled on screen "Illustrative screens" |
 | **High-resolution logo** (vector or ≥2000 px) | The logo is 600 px wide, so it is upscaled about 2–2.5× in the 4K masters and is slightly soft | `assets/logo.webp` |
 | **Verified download destination** (store links or website) | So the CTA can name a URL or QR code | CTA reads "Download today" only |
-| **Live broadcast footage** (approved) | The live player currently shows abstract stage light | Abstract animation, no real broadcast shown |

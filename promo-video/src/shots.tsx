@@ -8,7 +8,12 @@ import React from 'react';
 import { AbsoluteFill, Img, interpolate, staticFile, useCurrentFrame } from 'remotion';
 import { C, FONT, GOLD_GRAD, Icon, clamp, ease, useLayout, useSpring } from './ui/kit';
 import { Phone } from './ui/phone';
-import { AssistantScreen, ListenScreen, LiveScreen, MyTopScreen, ReferralScreen, SplashScreen, TestimoniesScreen, WelcomeScreen } from './ui/screens';
+import { MyTopScreen, ReferralScreen, SplashScreen } from './ui/screens';
+
+/** A real app screenshot (supplied by the app owner), prepared in public/screens/. */
+const Real: React.FC<{ name: string }> = ({ name }) => (
+  <Img src={staticFile(`screens/${name}.jpg`)} style={{ position: 'absolute', inset: 0, width: 390, height: 844 }} />
+);
 import { BgLight, BgPurple, BgSplit, BgWave, BgWedges, Clock, Line, Shot, Stack, Tag, useEnter } from './mg';
 
 const PW = 0.479; // phone width / height
@@ -59,7 +64,7 @@ const S1: React.FC = () => {
       <BgPurple />
       <div style={{ opacity: 0.45 }}>
         <P x={W / 2} y={H / 2 + (1 - p) * 20} h={h} from="none">
-          <SplashScreen grow={[0, 40]} />
+          <Real name="welcome" />
         </P>
       </div>
       <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center' }}>
@@ -81,10 +86,10 @@ const S2: React.FC = () => {
           <Stack lines={lines} size={fit(lines, W * 0.44, 140)} theme="light" delay={4} />
         </TextAt>
         <P x={W * 0.64} y={H / 2} h={h} from="right" delay={2} light>
-          <WelcomeScreen />
+          <Real name="welcome" />
         </P>
         <P x={W * 0.84} y={H / 2 + H * 0.04} h={h} from="right" delay={10} light>
-          <Clock at={20}><TestimoniesScreen /></Clock>
+          <Real name="home" />
         </P>
       </Shot>
     );
@@ -97,10 +102,10 @@ const S2: React.FC = () => {
         <Stack lines={lines} size={fit(lines, W * 0.84, kind === 'port' ? 150 : 110)} theme="light" delay={4} />
       </TextAt>
       <P x={W * 0.36} y={H * pick(kind, 0.66, 0.66, 0.7)} h={h} from="right" delay={2} light>
-        <WelcomeScreen />
+        <Real name="welcome" />
       </P>
       <P x={W * 0.7} y={H * pick(kind, 0.69, 0.69, 0.74)} h={h} from="right" delay={10} light>
-        <Clock at={20}><TestimoniesScreen /></Clock>
+        <Real name="home" />
       </P>
     </Shot>
   );
@@ -162,10 +167,10 @@ const S5: React.FC = () => {
           <Stack lines={lines} size={150} theme="dark" delay={4} />
         </TextAt>
         <P x={W * 0.33} y={H * 0.7} h={H * 0.46} from="left" roll={-6} light>
-          <Clock at={30}><TestimoniesScreen /></Clock>
+          <Real name="testimonies" />
         </P>
         <P x={W * 0.69} y={H * 0.73} h={H * 0.46} from="right" delay={6} roll={6} light>
-          <Clock at={120}><TestimoniesScreen /></Clock>
+          <Real name="home" />
         </P>
       </Shot>
     );
@@ -179,10 +184,10 @@ const S5: React.FC = () => {
         <Stack lines={lines} size={pick(kind, 150, 150, fit(lines, W * 0.4, 104))} theme="dark" delay={4} />
       </TextAt>
       <P x={W * pick(kind, 0.62, 0, 0.6)} y={H * 0.52} h={h} from="bottom" roll={-5} light>
-        <Clock at={30}><TestimoniesScreen /></Clock>
+        <Real name="testimonies" />
       </P>
       <P x={W * pick(kind, 0.82, 0, 0.88)} y={H * 0.56} h={h} from="bottom" delay={6} roll={5} light>
-        <Clock at={120}><TestimoniesScreen /></Clock>
+        <Real name="home" />
       </P>
     </Shot>
   );
@@ -217,9 +222,9 @@ const S6: React.FC = () => (
     light
     headline={[{ t: 'Stories of' }, { t: 'faithfulness', s: 'outline' }]}
     screens={[
-      <Clock key="a" at={60}><TestimoniesScreen /></Clock>,
-      <WelcomeScreen key="b" />,
-      <Clock key="c" at={140}><TestimoniesScreen /></Clock>,
+      <Real key="a" name="home" />,
+      <Real key="b" name="testimonies" />,
+      <Real key="c" name="menu" />,
     ]}
   />
 );
@@ -232,9 +237,9 @@ const S7: React.FC = () => (
     theme="dark"
     headline={[{ t: 'Watch' }, { t: 'live', s: 'gold' }]}
     screens={[
-      <Clock key="a" at={20}><ListenScreen /></Clock>,
-      <Clock key="b" at={40}><LiveScreen /></Clock>,
-      <Clock key="c" at={30}><TestimoniesScreen /></Clock>,
+      <Real key="a" name="menu" />,
+      <Real key="b" name="live" />,
+      <Real key="c" name="home" />,
     ]}
   />
 );
@@ -262,14 +267,14 @@ const S8: React.FC = () => {
       )}
       <div style={{ opacity: 0.85 }}>
         <P x={cx - h * PW * 0.62} y={cy + h * 0.04} h={h * 0.86} from="left" delay={14} light>
-          <Clock at={110}><LiveScreen /></Clock>
+          <Real name="home" />
         </P>
         <P x={cx + h * PW * 0.62} y={cy + h * 0.04} h={h * 0.86} from="right" delay={14} light>
-          <Clock at={150}><LiveScreen /></Clock>
+          <Real name="testimonies" />
         </P>
       </div>
       <P x={cx} y={cy} h={h} from="bottom" light z={2}>
-        <Clock at={60}><LiveScreen /></Clock>
+        <Real name="live" />
       </P>
     </Shot>
   );
@@ -309,7 +314,7 @@ const Hero: React.FC<{ dur: number; tag: string; lines: Line[]; theme: 'dark' | 
 };
 
 const S9: React.FC = () => (
-  <Hero dur={100} tag="Listen" lines={[{ t: 'Listen' }, { t: 'wherever', s: 'outline' }, { t: 'you are', s: 'gold' }]} theme="dark" bg={<BgPurple />} screen={<Clock at={40}><ListenScreen /></Clock>} />
+  <Hero dur={100} tag="Listen" lines={[{ t: 'Listen' }, { t: 'wherever', s: 'outline' }, { t: 'you are', s: 'gold' }]} theme="dark" bg={<BgPurple />} screen={<Real name="listen" />} />
 );
 
 /** Centre headline framed by phones cropped at both edges. */
@@ -334,14 +339,14 @@ const S10: React.FC = () => (
   <Flank
     dur={110}
     lines={[{ t: 'TOP Radio' }, { t: '& audio', s: 'outline' }, { t: 'testimonies', s: 'gold' }]}
-    left={<Clock at={90}><ListenScreen /></Clock>}
-    right={<Clock at={10}><ListenScreen /></Clock>}
+    left={<Real name="listen" />}
+    right={<Real name="menu" />}
   />
 );
 
 // ================================================================ PRAXIOM
 const S11: React.FC = () => (
-  <Hero dur={100} tag="Praxiom AI" lines={[{ t: 'Meet', s: 'outline' }, { t: 'Praxiom AI', s: 'gold' }]} theme="dark" bg={<BgWave />} screen={<Clock at={40}><AssistantScreen /></Clock>} />
+  <Hero dur={100} tag="Praxiom AI" lines={[{ t: 'Meet', s: 'outline' }, { t: 'Praxiom AI', s: 'gold' }]} theme="dark" bg={<BgWave />} screen={<Real name="praxiom" />} />
 );
 
 /** Two phones drifting with gentle opposite tilts. */
@@ -375,8 +380,8 @@ const S12: React.FC = () => (
     dur={110}
     bg={<BgLight stripes />}
     lines={[{ t: 'Your guide' }, { t: 'across TOP', s: 'outline' }]}
-    a={<Clock at={70}><AssistantScreen /></Clock>}
-    b={<Clock at={150}><AssistantScreen /></Clock>}
+    a={<Real name="praxiom" />}
+    b={<Real name="home" />}
   />
 );
 

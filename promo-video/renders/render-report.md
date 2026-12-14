@@ -1,4 +1,4 @@
-# Render report: T.O.P. 60-second commercial (motion-graphics cut)
+# Render report: T.O.P. 60-second commercial (motion-graphics cut, real app screens)
 
 Rendered with Remotion 4.0.549 (headless Chrome, H.264 CRF 16), 4 CPU cores, 18 min for all three.
 Audio was then re-encoded 1.5 dB quieter (AAC 320 kb/s, 48 kHz); the video stream was copied unchanged.
@@ -16,6 +16,14 @@ light studio backgrounds (stripes, split, paper-cut waves, wedges); front-facing
 in and settle; three-phone line-ups; a 360-degree turntable; stacked solid / outline / gold
 uppercase headlines built word by word.
 
+## This version
+- Phones now show the owner's real app screenshots (Home, Testimonies, Watch Live, Listen, Menu,
+  Praxiom, Welcome), with personal details removed (see asset-inventory.md).
+- Music is the app's own song (`assets/audio/tutorial-bed.mp3`, first 60 s) instead of the
+  synthesised bed. Sound effects are unchanged.
+- "Illustrative screens" footnote now shows only on the My T.O.P., Downloads and Referrals shots,
+  which are still recreations (no screenshots of those screens were supplied).
+
 ## Checks performed
 - ffprobe + full frame count: resolution, 30 fps, 1800 frames, 60.0 s for all three.
 - Full decode with ffmpeg: no errors.
@@ -27,6 +35,7 @@ uppercase headlines built word by word.
 
 ## Known limitations
 - **No voiceover**: placeholder only (no ElevenLabs key in this session). See voiceover-script.md.
-- App screens are simplified recreations, not captures; marked on screen.
+- My T.O.P., Downloads and Referrals screens are recreations; marked on screen.
+- The song may contain vocals; if a voiceover is added, check it does not clash.
 - Logo source is 600 px wide, so it is slightly soft in the 4K logo shots.
 - Audio checked by measurement, not by listening.

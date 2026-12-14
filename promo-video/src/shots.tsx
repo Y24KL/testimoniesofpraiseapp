@@ -218,39 +218,25 @@ const S6: React.FC = () => (
 );
 
 // ================================================================ LIVE
-const S7: React.FC = () => (
-  <Lineup
-    dur={42}
-    bg={<BgWave />}
-    theme="dark"
-    headline={[{ t: 'Watch live' }, { t: 'broadcasts', s: 'gold' }]}
-    screens={[
-      <Real key="a" name="menu" />,
-      <Real key="b" name="live" />,
-      <Real key="c" name="home" />,
-    ]}
-  />
-);
-
 /** Centre phone with two phones sliding in behind it, plus a headline. */
 const S8: React.FC = () => {
   const { kind, W, H } = useLayout();
-  const lines: Line[] = [{ t: 'Take part in' }, { t: 'the experience', s: 'outline' }];
+  const lines: Line[] = [{ t: 'Watch live' }, { t: 'broadcasts', s: 'gold' }, { t: '& take part', s: 'outline' }];
   const land = kind === 'land';
   const h = H * pick(kind, 0.8, 0.5, 0.62);
   const cx = land ? W * 0.74 : W / 2;
   const cy = H * pick(kind, 0.5, 0.66, 0.64);
   return (
-    <Shot dur={52}>
+    <Shot dur={94}>
       <BgLight />
       {land ? (
         <TextAt x={W * 0.06} y={H * 0.3} w={W * 0.38}>
           <Tag text="Live" theme="light" size={26} />
-          <Stack lines={lines} size={fit(lines, W * 0.38, 140)} theme="light" delay={3} />
+          <Stack lines={lines} size={fit(lines, W * 0.38, 140)} theme="light" delay={3} lineGap={22} />
         </TextAt>
       ) : (
         <TextAt x={W / 2} y={H * pick(kind, 0, 0.08, 0.06)} w={W * 0.9} anchor="center">
-          <Stack lines={lines} size={fit(lines, W * 0.86, 140)} theme="light" align="center" delay={3} />
+          <Stack lines={lines} size={fit(lines, W * 0.86, 140)} theme="light" align="center" delay={3} lineGap={22} />
         </TextAt>
       )}
       <div style={{ opacity: 0.85 }}>
@@ -374,67 +360,35 @@ const S12: React.FC = () => (
 );
 
 // ================================================================ MY T.O.P. + DOWNLOADS
-const S13: React.FC = () => {
-  const { kind, W, H } = useLayout();
-  const lines: Line[] = [{ t: 'Save what' }, { t: 'inspires', s: 'outline' }, { t: 'you', s: 'gold' }];
-  if (kind === 'port') {
-    return (
-      <Shot dur={50}>
-        <BgSplit />
-        <TextAt x={W * 0.08} y={H * 0.08} w={W * 0.84}>
-          <Tag text="My T.O.P. · Downloads" theme="dark" size={30} />
-          <Stack lines={lines} size={fit(lines, W * 0.84, 140)} theme="dark" delay={1} lineGap={6} />
-        </TextAt>
-        <P x={W * 0.33} y={H * 0.72} h={H * 0.44} from="left" roll={-6} light>
-          <Clock at={0}><MyTopScreen /></Clock>
-        </P>
-        <P x={W * 0.69} y={H * 0.75} h={H * 0.44} from="right" delay={6} roll={6} light>
-          <Clock at={120}><MyTopScreen /></Clock>
-        </P>
-      </Shot>
-    );
-  }
-  const h = H * pick(kind, 0.82, 0, 0.7);
-  return (
-    <Shot dur={50}>
-      <BgSplit />
-      <TextAt x={W * 0.07} y={H * pick(kind, 0.24, 0, 0.12)} w={W * 0.42}>
-        <Tag text="My T.O.P. · Downloads" theme="dark" size={pick(kind, 24, 24, 18)} />
-        <Stack lines={lines} size={fit(lines, W * 0.4, pick(kind, 140, 140, 92))} theme="dark" delay={1} lineGap={6} />
-      </TextAt>
-      <P x={W * pick(kind, 0.62, 0, 0.6)} y={H * 0.52} h={h} from="bottom" roll={-5} light>
-        <Clock at={0}><MyTopScreen /></Clock>
-      </P>
-      <P x={W * pick(kind, 0.82, 0, 0.88)} y={H * 0.56} h={h} from="bottom" delay={6} roll={5} light>
-        <Clock at={120}><MyTopScreen /></Clock>
-      </P>
-    </Shot>
-  );
-};
-
 /** Three-phone build: one already there, then a second, then a third. */
 const S14: React.FC = () => {
   const { kind, W, H } = useLayout();
-  const lines: Line[] = [{ t: 'Download' }, { t: 'for offline', s: 'outline' }, { t: 'access', s: 'gold' }];
-  const hasText = kind !== 'land';
-  const h = Math.min(H * pick(kind, 0.8, 0.6, 0.62), (W * 0.9) / 3 / PW);
+  const lines: Line[] = [{ t: 'Save what' }, { t: 'inspires you', s: 'outline' }, { t: 'offline access', s: 'gold' }];
+  const land = kind === 'land';
+  const h = land ? H * 0.72 : Math.min(H * pick(kind, 0.8, 0.6, 0.62), (W * 0.9) / 3 / PW);
   const gap = h * PW * 1.08;
-  const y = hasText ? H * pick(kind, 0.5, 0.62, 0.64) : H * 0.5;
+  const cx = land ? W * 0.66 : W / 2;
+  const y = H * pick(kind, 0.52, 0.62, 0.64);
   return (
-    <Shot dur={98}>
+    <Shot dur={148}>
       <BgLight />
-      {hasText && (
+      {land ? (
+        <TextAt x={W * 0.05} y={H * 0.3} w={W * 0.3}>
+          <Tag text="My T.O.P. · Downloads" theme="light" size={22} />
+          <Stack lines={lines} size={fit(lines, W * 0.3, 110)} theme="light" delay={2} lineGap={25} />
+        </TextAt>
+      ) : (
         <TextAt x={W / 2} y={H * pick(kind, 0, 0.1, 0.07)} w={W * 0.9} anchor="center">
-          <Stack lines={lines} size={fit(lines, W * 0.86, kind === 'square' ? 84 : 120)} theme="light" align="center" delay={2} lineGap={9} />
+          <Stack lines={lines} size={fit(lines, W * 0.86, kind === 'square' ? 84 : 120)} theme="light" align="center" delay={2} lineGap={25} />
         </TextAt>
       )}
-      <P x={W / 2 - gap} y={y} h={h} from="none" light>
+      <P x={cx - gap} y={y} h={h} from="none" light>
         <Clock at={40}><MyTopScreen /></Clock>
       </P>
-      <P x={W / 2} y={y} h={h} from="right" delay={8} light>
+      <P x={cx} y={y} h={h} from="right" delay={8} light>
         <Clock at={110}><MyTopScreen /></Clock>
       </P>
-      <P x={W / 2 + gap} y={y} h={h} from="right" delay={16} light>
+      <P x={cx + gap} y={y} h={h} from="right" delay={16} light>
         <Clock at={200}><MyTopScreen /></Clock>
       </P>
     </Shot>
@@ -523,14 +477,12 @@ export const SHOTS: [React.FC, number, number][] = [
   [S4, 146, 80],
   [S5, 226, 74],
   [S6, 300, 68],
-  [S7, 368, 42],
-  [S8, 410, 52],
+  [S8, 368, 94],
   [S9, 462, 104],
   [S10, 566, 77],
   [S11, 643, 69],
   [S12, 712, 133],
-  [S13, 845, 50],
-  [S14, 895, 98],
+  [S14, 845, 148],
   [S15, 993, 85],
   [S16, 1078, 107],
   [S18, 1185, 161],

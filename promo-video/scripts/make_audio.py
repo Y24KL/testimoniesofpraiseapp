@@ -222,7 +222,7 @@ def riser(dur):
 cues = T["sfx"]
 for i, at in enumerate(cues["whoosh"]):
     w = whoosh()
-    place(sfx, w, at - 0.55, 0.16, pan=-0.4 if i % 2 else 0.4)
+    place(sfx, w, at - 0.2, 0.18, pan=-0.4 if i % 2 else 0.4)
 for at in cues["impact"]:
     place(sfx, impact(), at, 0.5)
 for i, at in enumerate(cues.get("tap", [])):

@@ -106,7 +106,7 @@ export const Clock: React.FC<{ at: number; children: React.ReactNode }> = ({ at,
 export function useEnter(delay: number, from: 'left' | 'right' | 'bottom' | 'top' | 'none', dist: number) {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const s = spring({ frame: f - delay, fps, config: { damping: 15, mass: 0.9, stiffness: 120 } });
+  const s = spring({ frame: f - delay, fps, config: { damping: 18, mass: 1.1, stiffness: 70 } });
   const d = (1 - s) * dist;
   const t = from === 'left' ? `translateX(${-d}px)` : from === 'right' ? `translateX(${d}px)` : from === 'bottom' ? `translateY(${d}px)` : from === 'top' ? `translateY(${-d}px)` : '';
   return { transform: `${t} scale(${0.94 + 0.06 * Math.min(1, s)})`, opacity: Math.min(1, s * 1.6) };
@@ -129,7 +129,7 @@ export const Stack: React.FC<{
   lineGap?: number;
   wordGap?: number;
   leading?: number;
-}> = ({ lines, size, theme, align = 'left', delay = 0, lineGap = 7, wordGap = 3, leading = 0.98 }) => {
+}> = ({ lines, size, theme, align = 'left', delay = 0, lineGap = 9, wordGap = 5, leading = 0.98 }) => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const ink = theme === 'dark' ? '#FFFFFF' : C.primary;
@@ -142,7 +142,7 @@ export const Stack: React.FC<{
           {ln.t.split(' ').map((w, wi) => {
             const d = delay + li * lineGap + wi * wordGap;
             k++;
-            const s = spring({ frame: f - d, fps, config: { damping: 18, mass: 0.6, stiffness: 140 } });
+            const s = spring({ frame: f - d, fps, config: { damping: 20, mass: 0.9, stiffness: 80 } });
             const style = ln.s ?? 'solid';
             return (
               <span key={wi} style={{ display: 'inline-block', overflow: 'hidden', verticalAlign: 'top', padding: `${size * 0.04}px ${size * 0.03}px ${size * 0.06}px`, margin: `-${size * 0.04}px -${size * 0.03}px -${size * 0.06}px` }}>

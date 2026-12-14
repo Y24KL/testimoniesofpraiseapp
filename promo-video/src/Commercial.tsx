@@ -5,6 +5,7 @@ import timeline from './timeline.json';
 import { C, FONT, clamp, useLayout } from './ui/kit';
 import { Captions } from './ui/stage';
 import { ILLUSTRATIVE, SHOTS } from './shots';
+import { NO_TRANSITION, TRANS, Transition } from './transitions';
 
 for (const [w, file] of [
   ['400', 'PlusJakartaSans_400Regular.ttf'],
@@ -30,11 +31,16 @@ const Footnote: React.FC = () => {
 export const Commercial: React.FC = () => {
   return (
     <AbsoluteFill style={{ background: C.bg, fontFamily: FONT }}>
-      {SHOTS.map(([Comp, from, dur], i) => (
-        <Sequence key={i} from={from} durationInFrames={dur} name={`shot ${i + 1}`}>
-          <Comp />
-        </Sequence>
-      ))}
+      {SHOTS.map(([Comp, from, dur], i) => {
+        const last = i === SHOTS.length - 1;
+        // the outgoing shot keeps playing underneath while the next one transitions in
+        const into = i + 1 < SHOTS.length && !NO_TRANSITION.includes(i + 1);
+        return (
+          <Sequence key={i} from={from} durationInFrames={dur + (into && !last ? TRANS : 0)} name={`shot ${i + 1}`}>
+            {i === 0 || NO_TRANSITION.includes(i) ? <Comp /> : <Transition kind={i}><Comp /></Transition>}
+          </Sequence>
+        );
+      })}
       <Footnote />
       <Captions />
       {/* The owner's ElevenLabs narration ("Brian") drives the whole timeline. */}

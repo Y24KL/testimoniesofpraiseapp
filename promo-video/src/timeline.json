@@ -1,0 +1,207 @@
+{
+  "fps": 30,
+  "durationInFrames": 1800,
+  "transitionFrames": 12,
+  "scenes": [
+    {
+      "id": "opening",
+      "start": 0,
+      "dur": 150,
+      "vo": "Every testimony carries a story. Every story can inspire faith.",
+      "captions": [
+        {
+          "text": "Every testimony carries a story.",
+          "from": 0.4,
+          "to": 2.5
+        },
+        {
+          "text": "Every story can inspire faith.",
+          "from": 2.6,
+          "to": 4.8
+        }
+      ]
+    },
+    {
+      "id": "intro",
+      "start": 150,
+      "dur": 180,
+      "vo": "Welcome to Testimonies of Praise.",
+      "captions": [
+        {
+          "text": "Welcome to Testimonies of Praise.",
+          "from": 6.4,
+          "to": 10.6
+        }
+      ]
+    },
+    {
+      "id": "testimonies",
+      "start": 330,
+      "dur": 210,
+      "vo": "Discover inspiring video and written testimonies, and share what God has done.",
+      "captions": [
+        {
+          "text": "Discover inspiring video and written testimonies,",
+          "from": 11.3,
+          "to": 14.6
+        },
+        {
+          "text": "and share what God has done.",
+          "from": 14.7,
+          "to": 17.6
+        }
+      ]
+    },
+    {
+      "id": "live",
+      "start": 540,
+      "dur": 210,
+      "vo": "Watch live broadcasts and take part in the experience.",
+      "captions": [
+        {
+          "text": "Watch live broadcasts",
+          "from": 18.4,
+          "to": 20.6
+        },
+        {
+          "text": "and take part in the experience.",
+          "from": 20.7,
+          "to": 24.6
+        }
+      ]
+    },
+    {
+      "id": "listen",
+      "start": 750,
+      "dur": 210,
+      "vo": "Listen to TOP Radio and audio testimonies wherever you are.",
+      "captions": [
+        {
+          "text": "Listen to TOP Radio and audio testimonies",
+          "from": 25.4,
+          "to": 28.8
+        },
+        {
+          "text": "wherever you are.",
+          "from": 28.9,
+          "to": 31.6
+        }
+      ]
+    },
+    {
+      "id": "praxiom",
+      "start": 960,
+      "dur": 210,
+      "vo": "Meet Praxiom AI, your intelligent guide to discovering more across TOP.",
+      "captions": [
+        {
+          "text": "Meet Praxiom AI,",
+          "from": 32.4,
+          "to": 34.2
+        },
+        {
+          "text": "your intelligent guide to discovering more across TOP.",
+          "from": 34.3,
+          "to": 38.6
+        }
+      ]
+    },
+    {
+      "id": "mytop",
+      "start": 1170,
+      "dur": 210,
+      "vo": "Save what inspires you, and download supported content for offline access.",
+      "captions": [
+        {
+          "text": "Save what inspires you,",
+          "from": 39.4,
+          "to": 41.6
+        },
+        {
+          "text": "and download supported content for offline access.",
+          "from": 41.7,
+          "to": 45.6
+        }
+      ]
+    },
+    {
+      "id": "referrals",
+      "start": 1380,
+      "dur": 240,
+      "vo": "Invite friends with your personal referral code, and earn recognition badges for successful referrals.",
+      "captions": [
+        {
+          "text": "Invite friends with your personal referral code,",
+          "from": 46.4,
+          "to": 49.8
+        },
+        {
+          "text": "and earn recognition badges for successful referrals.",
+          "from": 49.9,
+          "to": 53.6
+        }
+      ]
+    },
+    {
+      "id": "closing",
+      "start": 1620,
+      "dur": 180,
+      "vo": "Testimonies of Praise. Discover. Experience. Share. Download today.",
+      "captions": [
+        {
+          "text": "Testimonies of Praise.",
+          "from": 54.4,
+          "to": 56.0
+        },
+        {
+          "text": "Discover. Experience. Share.",
+          "from": 56.1,
+          "to": 58.0
+        },
+        {
+          "text": "Download today.",
+          "from": 58.1,
+          "to": 59.7
+        }
+      ]
+    }
+  ],
+  "sfx": {
+    "whoosh": [
+      5.0,
+      11.0,
+      18.0,
+      25.0,
+      32.0,
+      39.0,
+      46.0,
+      54.0
+    ],
+    "impact": [
+      5.1,
+      54.3
+    ],
+    "tap": [
+      13.2,
+      15.3,
+      20.0,
+      26.8,
+      33.8,
+      36.0,
+      40.8,
+      43.0,
+      48.0,
+      50.8
+    ],
+    "chime": [
+      51.1
+    ],
+    "riser": [
+      [
+        52.2,
+        54.5
+      ]
+    ],
+    "_note": "tap/chime cues are 0.2 s before the nominal scene-relative time because scene clocks start 6 frames early for the cross-dissolve"
+  }
+}

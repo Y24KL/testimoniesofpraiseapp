@@ -4,7 +4,7 @@ Everything is synthesised here from sine/noise sources: no samples, no third-par
 recordings, so the audio is original and free of licence restrictions.
 
 Outputs (48 kHz, 16-bit stereo WAV) into public/audio/:
-  music.wav  60 s upbeat bed (D major, 100 BPM, I-V-vi-IV)
+  music.wav  back-up bed (not used: the film uses the app song) (D major, 100 BPM, I-V-vi-IV)
   sfx.wav    whooshes, impacts, UI taps, chime and riser at the cue times in src/timeline.json
 
 Run: python3 scripts/make_audio.py
@@ -17,10 +17,10 @@ from scipy.signal import butter, fftconvolve, sosfilt
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SR = 48000
-DUR = 60.0
+T = json.load(open(os.path.join(ROOT, "src", "timeline.json")))
+DUR = T["durationInFrames"] / T["fps"]
 N = int(SR * DUR)
 rng = np.random.default_rng(7)
-T = json.load(open(os.path.join(ROOT, "src", "timeline.json")))
 
 
 def t_axis(n):
@@ -225,12 +225,65 @@ for i, at in enumerate(cues["whoosh"]):
     place(sfx, w, at - 0.55, 0.16, pan=-0.4 if i % 2 else 0.4)
 for at in cues["impact"]:
     place(sfx, impact(), at, 0.5)
-for i, at in enumerate(cues["tap"]):
+for i, at in enumerate(cues.get("tap", [])):
     place(sfx, tap(), at, 0.12, pan=0.2)
 for at in cues["chime"]:
     place(sfx, chime(), at, 0.06)
 for a, b in cues["riser"]:
     place(sfx, riser(b - a), a, 0.18)
+
+
+def key():
+    """Short keyboard click: a filtered noise tick plus a low body."""
+    n = int(0.06 * SR)
+    t = t_axis(n)
+    tick = bp(rng.standard_normal(n), 2000, 7000, 2) * np.exp(-t * 180)
+    body = np.sin(2 * np.pi * rng.uniform(180, 260) * t) * np.exp(-t * 90) * 0.5
+    return tick + body
+
+
+def enter_key():
+    """Heavier key press for Enter: click plus a low thump."""
+    n = int(0.12 * SR)
+    t = t_axis(n)
+    thump = np.sin(2 * np.pi * 110 * t) * np.exp(-t * 40) * 0.6
+    k = key()
+    thump[: len(k)] += k * 1.5
+    return thump
+
+
+def mouse_click():
+    n = int(0.05 * SR)
+    t = t_axis(n)
+    return hp(rng.standard_normal(n), 3000) * np.exp(-t * 250) + np.sin(2 * np.pi * 1400 * t) * np.exp(-t * 200) * 0.4
+
+
+def pop():
+    n = int(0.25 * SR)
+    t = t_axis(n)
+    return np.sin(2 * np.pi * (300 + 500 * np.exp(-t * 30)) * t) * np.exp(-t * 18)
+
+
+def scan_beep():
+    n = int(0.35 * SR)
+    t = t_axis(n)
+    tone = np.sin(2 * np.pi * 1760 * t) + 0.5 * np.sin(2 * np.pi * 2640 * t)
+    env = np.minimum(1, t / 0.005) * np.exp(-t * 9)
+    return tone * env
+
+
+ty = T["typing"]
+for a, b, t0, t1 in ty["parts"]:
+    for j in range(a + 1, b + 1):
+        at = t0 + (j - a - 1) / (b - a) * (t1 - t0)
+        place(sfx, key(), at, rng.uniform(0.08, 0.12), pan=rng.uniform(-0.2, 0.2))
+place(sfx, enter_key(), ty["enter"], 0.2)
+for at in (ty["click"], ty["resultClick"]):
+    place(sfx, mouse_click(), at, 0.2, pan=0.15)
+for at in cues["pop"]:
+    place(sfx, pop(), at, 0.14)
+for at in cues["scan"]:
+    place(sfx, scan_beep(), at, 0.06)
 sfx = reverb(sfx, 1.8, 0.2, seed=3)
 
 

@@ -17,7 +17,9 @@
 | Asset | Source | Used in |
 |---|---|---|
 | Real app screenshots: Home, Testimonies, Watch Live, Listen, Menu, Praxiom, Welcome | Screenshots sent by the owner; prepared in `public/screens/` | Phone screens in shots 1-12 |
-| Music: the app's own song | `assets/audio/tutorial-bed.mp3` (the team's own recording; ownership confirmed in `docs/VOICEOVERS.md`), first 60 s, 2.5 s fade-out, loudness-normalised | Whole film (`public/audio/song.wav`) |
+| Voiceover | The owner's ElevenLabs narration (voice "Brian"), supplied as an MP3 | Whole film (`public/audio/voiceover.mp3`) |
+| QR code (opens https://web.lwappstore.com/share/lW-APP-Y26-PZ9765, the app's LoveWorld App Store page; decoded and checked) | Supplied by the owner | QR, final call-to-action (`public/qr.jpg`) |
+| Music: the app's own song | `assets/audio/tutorial-bed.mp3` (the team's own recording; ownership confirmed in `docs/VOICEOVERS.md`), first 64 s, 2.5 s fade-out, ducked under the voice, loudness-normalised | Whole film (`public/audio/song.wav`) |
 
 Privacy edits to the screenshots: first name removed from the Home greeting; profile photo and
 name on the Menu replaced with a neutral avatar; the Welcome screenshot's phone status bar
@@ -51,7 +53,11 @@ name on the Menu replaced with a neutral avatar; the Welcome screenshot's phone 
 
 | Item | Why it matters | Current stand-in |
 |---|---|---|
-| **Voiceover recording** | No TTS credentials in the build environment | Silent narration slot; script and timings in `voiceover-script.md` |
 | **Screenshots of My T.O.P., Downloads and Referrals** | Not among the supplied screenshots | Recreated screens, labelled on screen "Illustrative screens" |
 | **High-resolution logo** (vector or ≥2000 px) | The logo is 600 px wide, so it is upscaled about 2–2.5× in the 4K masters and is slightly soft | `assets/logo.webp` |
 | **Verified download destination** (store links or website) | So the CTA can name a URL or QR code | CTA reads "Download today" only |
+
+## Search sequence
+A generic, Google-style search page and browser window, drawn in code. No search-engine logo or
+trademark is used. The single result shown is for the app's own download page; its text is
+descriptive, not a quote from a real results page.

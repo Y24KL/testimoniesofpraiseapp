@@ -116,7 +116,7 @@ export const Captions: React.FC = () => {
   const f = useCurrentFrame();
   const { kind, u, H } = useLayout();
   const t = f / timeline.fps;
-  const all = timeline.scenes.flatMap((s) => s.captions);
+  const all = timeline.scenes.flatMap((s) => s.captions as { text: string; from: number; to: number; burn?: boolean }[]).filter((c) => c.burn !== false);
   const cur = all.find((c) => t >= c.from && t < c.to);
   if (!cur) return null;
   const fi = interpolate(t, [cur.from, cur.from + 0.15, cur.to - 0.12, cur.to], [0, 1, 1, 0], clamp);

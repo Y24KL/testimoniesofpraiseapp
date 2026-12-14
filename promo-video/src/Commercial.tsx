@@ -4,7 +4,7 @@ import { loadFont } from '@remotion/fonts';
 import timeline from './timeline.json';
 import { C, FONT, clamp, useLayout } from './ui/kit';
 import { Captions } from './ui/stage';
-import { SHOTS } from './shots';
+import { ILLUSTRATIVE, SHOTS } from './shots';
 
 for (const [w, file] of [
   ['400', 'PlusJakartaSans_400Regular.ttf'],
@@ -15,18 +15,11 @@ for (const [w, file] of [
   loadFont({ family: 'Jakarta', url: staticFile(`fonts/${file}`), weight: w });
 }
 
-/**
- * Narration. No TTS credentials were available when this was built, so the
- * voiceover is a PLACEHOLDER: drop a 60 s narration file at
- * public/audio/voiceover.wav (aligned to timeline.json captions) and set this to
- * true. Music then ducks automatically.
- */
-export const HAS_VOICEOVER = false;
-
 const Footnote: React.FC = () => {
   const f = useCurrentFrame();
   const { u, kind } = useLayout();
-  const o = interpolate(f, [1170, 1180, 1610, 1620], [0, 1, 1, 0], clamp);
+  const [a, b] = ILLUSTRATIVE;
+  const o = interpolate(f, [a, a + 10, b - 10, b], [0, 1, 1, 0], clamp);
   return (
     <div style={{ position: 'absolute', right: 24 * u, top: kind === 'land' ? 20 * u : 24 * u, fontFamily: FONT, fontSize: 14 * u, color: C.subtle, opacity: o * 0.8 }}>
       Illustrative screens
@@ -44,9 +37,10 @@ export const Commercial: React.FC = () => {
       ))}
       <Footnote />
       <Captions />
-      <Audio src={staticFile('audio/song.wav')} volume={HAS_VOICEOVER ? 0.35 : 0.9} />
-      <Audio src={staticFile('audio/sfx.wav')} volume={0.4} />
-      {HAS_VOICEOVER ? <Audio src={staticFile('audio/voiceover.wav')} volume={1} /> : null}
+      {/* The owner's ElevenLabs narration ("Brian") drives the whole timeline. */}
+      <Audio src={staticFile(timeline.voiceover)} volume={1} />
+      <Audio src={staticFile('audio/song.wav')} volume={(f) => (f < 1752 ? 0.22 : interpolate(f, [1752, 1776], [0.22, 0.5], clamp))} />
+      <Audio src={staticFile('audio/sfx.wav')} volume={0.55} />
     </AbsoluteFill>
   );
 };

@@ -1,205 +1,264 @@
 {
-  "fps": 30,
-  "durationInFrames": 1800,
-  "transitionFrames": 12,
-  "scenes": [
+ "fps": 30,
+ "durationInFrames": 1920,
+ "voiceover": "audio/voiceover.mp3",
+ "scenes": [
+  {
+   "id": "opening",
+   "start": 0,
+   "captions": [
     {
-      "id": "opening",
-      "start": 0,
-      "dur": 150,
-      "vo": "Every testimony carries a story. Every story can inspire faith.",
-      "captions": [
-        {
-          "text": "Every testimony carries a story.",
-          "from": 0.4,
-          "to": 2.5
-        },
-        {
-          "text": "Every story can inspire faith.",
-          "from": 2.6,
-          "to": 4.8
-        }
-      ]
+     "text": "Every testimony carries a story.",
+     "from": 0.0,
+     "to": 2.2
     },
     {
-      "id": "intro",
-      "start": 150,
-      "dur": 180,
-      "vo": "Welcome to Testimonies of Praise.",
-      "captions": [
-        {
-          "text": "Welcome to Testimonies of Praise.",
-          "from": 6.4,
-          "to": 10.6
-        }
-      ]
-    },
-    {
-      "id": "testimonies",
-      "start": 330,
-      "dur": 210,
-      "vo": "Discover inspiring video and written testimonies, and share what God has done.",
-      "captions": [
-        {
-          "text": "Discover inspiring video and written testimonies,",
-          "from": 11.3,
-          "to": 14.6
-        },
-        {
-          "text": "and share what God has done.",
-          "from": 14.7,
-          "to": 17.6
-        }
-      ]
-    },
-    {
-      "id": "live",
-      "start": 540,
-      "dur": 210,
-      "vo": "Watch live broadcasts and take part in the experience.",
-      "captions": [
-        {
-          "text": "Watch live broadcasts",
-          "from": 18.4,
-          "to": 20.6
-        },
-        {
-          "text": "and take part in the experience.",
-          "from": 20.7,
-          "to": 24.6
-        }
-      ]
-    },
-    {
-      "id": "listen",
-      "start": 750,
-      "dur": 210,
-      "vo": "Listen to TOP Radio and audio testimonies wherever you are.",
-      "captions": [
-        {
-          "text": "Listen to TOP Radio and audio testimonies",
-          "from": 25.4,
-          "to": 28.8
-        },
-        {
-          "text": "wherever you are.",
-          "from": 28.9,
-          "to": 31.6
-        }
-      ]
-    },
-    {
-      "id": "praxiom",
-      "start": 960,
-      "dur": 210,
-      "vo": "Meet Praxiom AI, your intelligent guide to discovering more across TOP.",
-      "captions": [
-        {
-          "text": "Meet Praxiom AI,",
-          "from": 32.4,
-          "to": 34.2
-        },
-        {
-          "text": "your intelligent guide to discovering more across TOP.",
-          "from": 34.3,
-          "to": 38.6
-        }
-      ]
-    },
-    {
-      "id": "mytop",
-      "start": 1170,
-      "dur": 210,
-      "vo": "Save what inspires you, and download supported content for offline access.",
-      "captions": [
-        {
-          "text": "Save what inspires you,",
-          "from": 39.4,
-          "to": 41.6
-        },
-        {
-          "text": "and download supported content for offline access.",
-          "from": 41.7,
-          "to": 45.6
-        }
-      ]
-    },
-    {
-      "id": "referrals",
-      "start": 1380,
-      "dur": 240,
-      "vo": "Invite friends with your personal referral code, and earn recognition badges for successful referrals.",
-      "captions": [
-        {
-          "text": "Invite friends with your personal referral code,",
-          "from": 46.4,
-          "to": 49.8
-        },
-        {
-          "text": "and earn recognition badges for successful referrals.",
-          "from": 49.9,
-          "to": 53.6
-        }
-      ]
-    },
-    {
-      "id": "closing",
-      "start": 1620,
-      "dur": 180,
-      "vo": "Testimonies of Praise. Discover. Experience. Share. Download today.",
-      "captions": [
-        {
-          "text": "Testimonies of Praise.",
-          "from": 54.4,
-          "to": 56.0
-        },
-        {
-          "text": "Discover. Experience. Share.",
-          "from": 56.1,
-          "to": 58.0
-        },
-        {
-          "text": "Download today.",
-          "from": 58.1,
-          "to": 59.7
-        }
-      ]
+     "text": "Every story can inspire faith.",
+     "from": 2.45,
+     "to": 4.6
     }
-  ],
-  "sfx": {
-    "whoosh": [
-      2.55,
-      5.15,
-      8.15,
-      11.15,
-      14.65,
-      18.15,
-      21.48,
-      25.15,
-      28.48,
-      32.15,
-      35.48,
-      39.15,
-      42.48,
-      46.15,
-      50.15,
-      54.15,
-      56.82
-    ],
-    "impact": [
-      8.1,
-      56.7
-    ],
-    "tap": [],
-    "chime": [
-      51.4
-    ],
-    "riser": [
-      [
-        54.6,
-        56.6
-      ]
-    ],
-    "_note": "whoosh 0.15 s after each hard cut (phones slide in); impacts on the logo reveals; chime on the badge pop"
+   ],
+   "dur": 146
+  },
+  {
+   "id": "intro",
+   "start": 146,
+   "captions": [
+    {
+     "text": "Welcome to Testimonies of Praise app.",
+     "from": 4.9,
+     "to": 7.2
+    }
+   ],
+   "dur": 80
+  },
+  {
+   "id": "testimonies",
+   "start": 226,
+   "captions": [
+    {
+     "text": "Discover inspiring video and written testimonies,",
+     "from": 7.55,
+     "to": 10.2
+    },
+    {
+     "text": "and share what God has done.",
+     "from": 10.25,
+     "to": 12.15
+    }
+   ],
+   "dur": 142
+  },
+  {
+   "id": "live",
+   "start": 368,
+   "captions": [
+    {
+     "text": "Watch live broadcasts and take part in the experience.",
+     "from": 12.3,
+     "to": 15.55
+    }
+   ],
+   "dur": 94
+  },
+  {
+   "id": "listen",
+   "start": 462,
+   "captions": [
+    {
+     "text": "Listen to Testimonies of Praise on LoveWorld Radio",
+     "from": 15.65,
+     "to": 18.85
+    },
+    {
+     "text": "and audio testimonies wherever you are.",
+     "from": 18.9,
+     "to": 21.4
+    }
+   ],
+   "dur": 181
+  },
+  {
+   "id": "praxiom",
+   "start": 643,
+   "captions": [
+    {
+     "text": "Meet Praxiom AI,",
+     "from": 21.48,
+     "to": 23.75
+    },
+    {
+     "text": "your intelligent guide to discovering more across Testimonies of Praise app.",
+     "from": 23.78,
+     "to": 28.1
+    }
+   ],
+   "dur": 202
+  },
+  {
+   "id": "mytop",
+   "start": 845,
+   "captions": [
+    {
+     "text": "Save what inspires you,",
+     "from": 28.2,
+     "to": 29.85
+    },
+    {
+     "text": "and download supported content for offline access.",
+     "from": 29.9,
+     "to": 33.05
+    }
+   ],
+   "dur": 148
+  },
+  {
+   "id": "referrals",
+   "start": 993,
+   "captions": [
+    {
+     "text": "Invite friends with your personal referral code,",
+     "from": 33.15,
+     "to": 35.95
+    },
+    {
+     "text": "and earn recognition badges for successful referrals.",
+     "from": 36.0,
+     "to": 39.3
+    }
+   ],
+   "dur": 192
+  },
+  {
+   "id": "closing",
+   "start": 1185,
+   "captions": [
+    {
+     "text": "Testimonies of Praise.",
+     "from": 39.55,
+     "to": 41.4
+    },
+    {
+     "text": "Discover. Experience. Share.",
+     "from": 41.6,
+     "to": 44.8
+    }
+   ],
+   "dur": 161
+  },
+  {
+   "id": "qr",
+   "start": 1346,
+   "captions": [
+    {
+     "text": "Scan the QR code on your screen",
+     "from": 44.87,
+     "to": 47.1
+    },
+    {
+     "text": "to download the app on LoveWorld App Store today,",
+     "from": 47.15,
+     "to": 50.2
+    }
+   ],
+   "dur": 162
+  },
+  {
+   "id": "search",
+   "start": 1508,
+   "captions": [
+    {
+     "text": "or visit www.testimoniesofpraiseapp.com/#/download",
+     "from": 50.27,
+     "to": 56.6,
+     "burn": false
+    }
+   ],
+   "dur": 196
+  },
+  {
+   "id": "final",
+   "start": 1704,
+   "captions": [
+    {
+     "text": "Thank you, and God bless you.",
+     "from": 57.1,
+     "to": 58.6,
+     "burn": false
+    }
+   ],
+   "dur": 216
   }
+ ],
+ "typing": {
+  "text": "www.testimoniesofpraiseapp.com/#/download",
+  "parts": [
+   [
+    0,
+    23,
+    50.55,
+    53.45
+   ],
+   [
+    23,
+    41,
+    54.05,
+    55.7
+   ]
+  ],
+  "click": 50.45,
+  "enter": 55.95,
+  "resultClick": 56.45
+ },
+ "sfx": {
+  "whoosh": [
+   2.4,
+   4.867,
+   7.533,
+   10.0,
+   12.267,
+   13.667,
+   15.4,
+   18.867,
+   21.433,
+   23.733,
+   28.167,
+   29.833,
+   33.1,
+   35.933,
+   39.5,
+   44.867,
+   50.267,
+   56.8
+  ],
+  "impact": [
+   4.87,
+   39.5,
+   44.87,
+   56.8
+  ],
+  "pop": [
+   37.3,
+   41.65,
+   42.71,
+   43.87
+  ],
+  "chime": [
+   44.95,
+   56.85
+  ],
+  "riser": [
+   [
+    54.4,
+    56.8
+   ],
+   [
+    42.6,
+    44.85
+   ]
+  ],
+  "scan": [
+   45.6
+  ]
+ }
 }

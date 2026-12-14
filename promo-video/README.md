@@ -1,4 +1,4 @@
-# T.O.P. 60-second commercial (Remotion)
+# T.O.P. 64-second commercial (Remotion)
 
 A standalone video project, kept separate from the mobile app. Nothing in it is
 imported by the app, and nothing in the app was changed to make it.
@@ -34,12 +34,14 @@ scripts/make_audio.py  original synthesised music bed and sound effects
 
 ## Voiceover
 
-The narration is a **placeholder**: see `renders/voiceover-script.md` for the script and
-how to drop in a recording (`public/audio/voiceover.wav` + `HAS_VOICEOVER = true`).
+The narration is the owner's ElevenLabs recording (`public/audio/voiceover.mp3`, voice "Brian",
+58.6 s). The whole timeline in `src/timeline.json` (shot cuts, captions, kinetic text,
+typing, SFX cues) is timed to it; see `renders/voiceover-script.md` for the transcript and timings.
+The ending (QR code, search sequence, URL + QR hold) is in `src/finale.tsx`.
 
 ## Style
 
-Modelled on a clean app-promo reference: fast montage (18 shots in 60 s, hard cuts),
+Modelled on a clean app-promo reference: fast montage (19 shots in 64 s, hard cuts),
 alternating purple-gradient and light studio backgrounds (stripes, split, paper-cut waves,
 wedges), front-facing phones that slide in and settle, three-phone line-ups, a 360-degree
 turntable, and big uppercase headlines that mix solid, outline-only and gold words.

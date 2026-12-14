@@ -44,8 +44,8 @@ export const Commercial: React.FC = () => {
       ))}
       <Footnote />
       <Captions />
-      <Audio src={staticFile('audio/music.wav')} volume={HAS_VOICEOVER ? 0.5 : 0.9} />
-      <Audio src={staticFile('audio/sfx.wav')} volume={0.8} />
+      <Audio src={staticFile('audio/music.wav')} volume={HAS_VOICEOVER ? 0.45 : 0.76} />
+      <Audio src={staticFile('audio/sfx.wav')} volume={0.67} />
       {HAS_VOICEOVER ? <Audio src={staticFile('audio/voiceover.wav')} volume={1} /> : null}
     </AbsoluteFill>
   );

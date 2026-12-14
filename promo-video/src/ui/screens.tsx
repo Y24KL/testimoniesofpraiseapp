@@ -5,7 +5,7 @@
  * statistics or broadcasts.
  */
 import React from 'react';
-import { interpolate, useCurrentFrame } from 'remotion';
+import { Img, interpolate, staticFile, useCurrentFrame } from 'remotion';
 import { C, GOLD_GRAD, Icon, clamp, ease } from './kit';
 import { AppHeader, Art, Skel, TabBar, Tap } from './phone';
 
@@ -414,3 +414,28 @@ export const ReferralScreen: React.FC = () => {
     </div>
   );
 };
+
+// ---------------------------------------------------------------- Splash + Welcome
+export const SplashScreen: React.FC<{ grow?: [number, number] }> = ({ grow }) => {
+  const f = useCurrentFrame();
+  const s = grow ? interpolate(f, grow, [0.35, 1], { ...clamp, easing: ease }) : 1;
+  return (
+    <div style={{ position: 'absolute', inset: 0, background: `linear-gradient(180deg, ${C.primary}, ${C.primaryDark} 60%, #1a0026)`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <Img src={staticFile('logo.webp')} style={{ width: 300, transform: `scale(${s})` }} />
+    </div>
+  );
+};
+
+/** WelcomeScreen.tsx: logo, title, sign-in options. */
+export const WelcomeScreen: React.FC = () => (
+  <div style={{ position: 'absolute', inset: 0, background: `linear-gradient(180deg, ${C.primary}, ${C.bg} 70%)`, display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '120px 26px 0' }}>
+    <Img src={staticFile('logo.webp')} style={{ width: 250 }} />
+    <div style={{ fontSize: 26, fontWeight: 800, textAlign: 'center', marginTop: 28, lineHeight: 1.2 }}>Welcome to Testimonies of Praise</div>
+    <div style={{ flex: 1 }} />
+    <div style={{ width: '100%', height: 54, borderRadius: 27, background: GOLD_GRAD, color: C.onGold, fontWeight: 800, fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>Continue with KingsChat</div>
+    <div style={{ width: '100%', height: 54, borderRadius: 27, border: `1.5px solid ${C.gold}`, color: C.gold, fontWeight: 800, fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>Sign in with email</div>
+    <div style={{ fontSize: 13, color: C.muted, margin: '18px 0 60px' }}>
+      Already have an account? <span style={{ color: C.gold, fontWeight: 700 }}>Sign in</span>
+    </div>
+  </div>
+);

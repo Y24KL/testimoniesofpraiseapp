@@ -22,11 +22,12 @@ python3 scripts/make_subs.py   # SRT + VTT subtitles -> renders/
 ```
 src/timeline.json      single source of truth: scene timings, narration, captions, SFX cues
 src/Root.tsx           three compositions (1920x1080, 1080x1920, 1080x1080) rendered at --scale=2
-src/Commercial.tsx     assembly: backdrop, scenes, cross-dissolves, light sweeps, captions, audio
-src/scenes/scenes.tsx  nine scenes; scenes 3-8 share one Feature layout with per-format compositions
+src/Commercial.tsx     assembly: 18 shots with hard cuts, captions, footnote, audio
+src/shots.tsx          the montage: 18 shots, each laid out for 16:9, 9:16 and 1:1
+src/mg.tsx             motion-graphics kit: studio backgrounds, solid/outline kinetic headlines, slide-ins
 src/ui/kit.tsx         brand tokens (from the app's theme.ts), icon, text animation, glass panel
-src/ui/stage.tsx       continuous backdrop, gold dust, light sweep, burned-in captions
-src/ui/phone.tsx       3D smartphone, status bar, app tab bar, header, tap ripple
+src/ui/stage.tsx       burned-in captions (plus unused earlier backdrop pieces)
+src/ui/phone.tsx       studio smartphone mock-up (front/back, 360-degree spin), status bar, tab bar
 src/ui/screens.tsx     simplified recreations of the real app screens
 scripts/make_audio.py  original synthesised music bed and sound effects
 ```
@@ -35,3 +36,10 @@ scripts/make_audio.py  original synthesised music bed and sound effects
 
 The narration is a **placeholder**: see `renders/voiceover-script.md` for the script and
 how to drop in a recording (`public/audio/voiceover.wav` + `HAS_VOICEOVER = true`).
+
+## Style
+
+Modelled on a clean app-promo reference: fast montage (18 shots in 60 s, hard cuts),
+alternating purple-gradient and light studio backgrounds (stripes, split, paper-cut waves,
+wedges), front-facing phones that slide in and settle, three-phone line-ups, a 360-degree
+turntable, and big uppercase headlines that mix solid, outline-only and gold words.

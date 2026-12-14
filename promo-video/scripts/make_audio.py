@@ -4,7 +4,7 @@ Everything is synthesised here from sine/noise sources: no samples, no third-par
 recordings, so the audio is original and free of licence restrictions.
 
 Outputs (48 kHz, 16-bit stereo WAV) into public/audio/:
-  music.wav  60 s cinematic bed (D major, 80 BPM, I-V-vi-IV)
+  music.wav  60 s upbeat bed (D major, 100 BPM, I-V-vi-IV)
   sfx.wav    whooshes, impacts, UI taps, chime and riser at the cue times in src/timeline.json
 
 Run: python3 scripts/make_audio.py
@@ -69,8 +69,8 @@ def place(buf, sig, at, gain=1.0, pan=0.0):
 
 
 # ---------------------------------------------------------------- music
-BEAT = 60 / 80
-BAR = BEAT * 4  # 3 s
+BEAT = 60 / 100
+BAR = BEAT * 4  # 2.4 s
 # D  A  Bm  G  (I V vi IV), voiced around D4
 CHORDS = [
     [50, 62, 66, 69, 74],  # D
@@ -83,7 +83,7 @@ music = np.zeros((2, N))
 
 def section_gain(t):
     """Arrangement curve: sparse opening, builds through the features, lifts for the close."""
-    return np.interp(t, [0, 5, 11, 46, 53.5, 54.5, 58, 60], [0.55, 0.75, 0.9, 1.0, 1.05, 0.95, 0.9, 0.0])
+    return np.interp(t, [0, 4.7, 5, 54, 56.5, 56.7, 59.2, 60], [0.6, 0.7, 0.95, 1.0, 1.05, 1.0, 0.9, 0.0])
 
 
 def pad_note(freq, dur):
@@ -121,7 +121,19 @@ def kick(dur=0.5):
     return np.sin(ph) * np.exp(-t * 7)
 
 
-bars = int(DUR / BAR)
+def clap():
+    n = int(0.25 * SR)
+    t = t_axis(n)
+    return bp(rng.standard_normal(n), 900, 4000) * (np.exp(-t * 28) + 0.5 * np.exp(-np.maximum(t - 0.012, 0) * 30) * (t > 0.012))
+
+
+def hat():
+    n = int(0.08 * SR)
+    t = t_axis(n)
+    return hp(rng.standard_normal(n), 7000) * np.exp(-t * 70)
+
+
+bars = int(np.ceil(DUR / BAR))
 for b in range(bars):
     start = b * BAR
     ch = CHORDS[b % 4]
@@ -129,25 +141,29 @@ for b in range(bars):
     for m in ch[1:]:
         place(music, pad_note(midi(m), BAR + 1.0), start, 0.05, pan=rng.uniform(-0.5, 0.5))
     # bass from 11 s
-    if start >= 10.5 and start < 54:
+    if start >= 4.7 and start < 56.5:
         place(music, lp(pad_note(midi(ch[0] - 12 if ch[0] > 45 else ch[0]), BAR), 220), start, 0.22)
     # arpeggio from 5 s
-    if start >= 4.5 and start < 57:
+    if start < 57:
         pattern = [ch[1], ch[3], ch[2] + 12, ch[3], ch[4] + 12, ch[3], ch[2] + 12, ch[3]]
         for k, m in enumerate(pattern):
             at = start + k * BEAT / 2
-            place(music, pluck(midi(m)), at, 0.06 if start < 11 else 0.075, pan=0.35 if k % 2 else -0.35)
-    # soft pulse 11 s - 54 s (heart-beat feel, not a dance kick)
-    if 10.5 <= start < 54:
+            place(music, pluck(midi(m)), at, 0.06 if start < 4.7 else 0.08, pan=0.35 if k % 2 else -0.35)
+    # light pop groove 4.8 s - 56.6 s: kick on every beat, clap on 2 and 4, eighth-note hats
+    if 4.7 <= start < 56.5:
         for k in range(4):
-            place(music, kick(), start + k * BEAT, 0.28 if k in (0, 2) else 0.16)
+            place(music, kick(), start + k * BEAT, 0.34)
+            if k in (1, 3):
+                place(music, clap(), start + k * BEAT, 0.16)
+        for k in range(8):
+            place(music, hat(), start + k * BEAT / 2, 0.05 if k % 2 else 0.03, pan=0.3)
 
 # opening swell + final ring
 place(music, bell(midi(74)), 0.3, 0.08, pan=-0.3)
 place(music, bell(midi(81)), 2.6, 0.06, pan=0.3)
 for m in [50, 57, 62, 66, 69, 74, 78]:
-    place(music, pad_note(midi(m), 6.0), 54.0, 0.045, pan=rng.uniform(-0.6, 0.6))
-    place(music, bell(midi(m + 12), 5.0), 54.55, 0.02, pan=rng.uniform(-0.6, 0.6))
+    place(music, pad_note(midi(m), 4.0), 56.6, 0.045, pan=rng.uniform(-0.6, 0.6))
+    place(music, bell(midi(m + 12), 3.5), 56.7, 0.02, pan=rng.uniform(-0.6, 0.6))
 
 music = reverb(music, 3.5, 0.32)
 music *= section_gain(t_axis(N))

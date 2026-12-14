@@ -29,9 +29,9 @@
 
 | Asset | How |
 |---|---|
-| Music bed (D major, 80 BPM) | Synthesised from scratch by `scripts/make_audio.py`; no samples, no third-party recordings |
+| Music bed (D major, 100 BPM, light pop groove) | Synthesised from scratch by `scripts/make_audio.py`; no samples, no third-party recordings |
 | Sound effects (whooshes, impacts, UI taps, chime, riser) | Synthesised by `scripts/make_audio.py` |
-| Backgrounds, gold dust, light rays, light sweeps, 3D phone, glass call-outs | Remotion/CSS components in `src/ui/` |
+| Studio backgrounds, kinetic headlines, phone mock-ups (incl. back and 360-degree spin), badge pop | Remotion/CSS components in `src/mg.tsx`, `src/shots.tsx`, `src/ui/` |
 | App screen recreations | `src/ui/screens.tsx`, built from the app's own labels, colours and layout |
 | Thumbnails | Abstract brand-colour gradients (no real or invented testimony imagery) |
 | UI icons | Ionicons 7 (MIT), the same icon family the app uses |

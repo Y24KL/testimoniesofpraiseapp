@@ -1,97 +1,70 @@
 import React from 'react';
-import { interpolate, useCurrentFrame } from 'remotion';
+import { Easing, Img, interpolate, staticFile, useCurrentFrame } from 'remotion';
 import { C, FONT, Icon, clamp } from './kit';
 
 export const SCREEN_W = 390;
 export const SCREEN_H = 844;
 
 /**
- * Premium 3D smartphone. `height` is the on-canvas height of the device.
- * The screen content is laid out at 390 x 844 logical points (an iPhone-class
- * size) and scaled, so app UI keeps true proportions in every format.
+ * Clean product-render smartphone (front-facing by default, like a studio
+ * mock-up). `height` is the on-canvas height. Screen content is laid out at
+ * 390 x 844 logical points and scaled. `spin` = [fromFrame, toFrame] turns the
+ * device a full 360 degrees, showing its back half-way.
  */
 export const Phone: React.FC<{
   height: number;
   children: React.ReactNode;
-  tiltFrom?: number;
-  tiltTo?: number;
-  dur?: number;
+  tilt?: number;
+  roll?: number;
+  spin?: [number, number];
+  light?: boolean;
+  float?: boolean;
   style?: React.CSSProperties;
-}> = ({ height, children, tiltFrom = -16, tiltTo = -6, dur = 210, style }) => {
+}> = ({ height, children, tilt = 0, roll = 0, spin, light, float = true, style }) => {
   const f = useCurrentFrame();
-  const bezel = height * 0.018;
+  const bezel = height * 0.016;
   const h = height;
   const w = (h - bezel * 2) * (SCREEN_W / SCREEN_H) + bezel * 2;
   const scale = (h - bezel * 2) / SCREEN_H;
-  const rotY = interpolate(f, [0, dur], [tiltFrom, tiltTo], clamp);
-  const rotX = 4 + Math.sin(f / 40) * 1.2;
-  const floatY = Math.sin(f / 32) * h * 0.006;
+  const spinDeg = spin ? interpolate(f, spin, [0, 360], { ...clamp, easing: Easing.bezier(0.65, 0, 0.35, 1) }) : 0;
+  const floatY = float ? Math.sin(f / 28) * h * 0.008 : 0;
   const radius = w * 0.15;
-  // moving glare across the glass follows the tilt
-  const glare = interpolate(rotY, [-20, 0], [-30, 60]);
+  const shadow = light
+    ? `0 ${h * 0.05}px ${h * 0.08}px rgba(60,20,90,0.28), 0 ${h * 0.01}px ${h * 0.02}px rgba(60,20,90,0.18)`
+    : `0 ${h * 0.05}px ${h * 0.09}px rgba(10,0,20,0.55)`;
+  const face: React.CSSProperties = { position: 'absolute', inset: 0, borderRadius: radius, backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' };
   return (
-    <div style={{ perspective: h * 3, ...style }}>
+    <div style={{ perspective: h * 4, width: w, height: h, ...style }}>
       <div
         style={{
           width: w,
           height: h,
-          transform: `translateY(${floatY}px) rotateY(${rotY}deg) rotateX(${rotX}deg)`,
+          transform: `translateY(${floatY}px) rotateZ(${roll}deg) rotateY(${tilt + spinDeg}deg)`,
           transformStyle: 'preserve-3d',
           position: 'relative',
         }}
       >
-        {/* contact shadow */}
-        <div
-          style={{
-            position: 'absolute',
-            left: w * 0.08,
-            right: w * 0.08,
-            bottom: -h * 0.05,
-            height: h * 0.08,
-            borderRadius: '50%',
-            background: 'radial-gradient(ellipse, rgba(0,0,0,0.65), rgba(0,0,0,0) 70%)',
-            transform: `translateZ(-40px)`,
-          }}
-        />
-        {/* body */}
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            borderRadius: radius,
-            background: 'linear-gradient(140deg, #6b5a7a 0%, #2b2133 18%, #120a18 50%, #3b2c47 82%, #8a789a 100%)',
-            boxShadow: `0 ${h * 0.06}px ${h * 0.12}px rgba(5,0,10,0.7), 0 0 ${h * 0.09}px rgba(245,197,66,0.12)`,
-            padding: bezel * 0.35,
-          }}
-        >
-          <div style={{ width: '100%', height: '100%', borderRadius: radius * 0.96, background: '#050208', padding: bezel * 0.65 }}>
+        {/* front */}
+        <div style={{ ...face, background: 'linear-gradient(140deg, #3a3340, #0d0a10 40%, #26202b)', boxShadow: shadow, padding: bezel * 0.3 }}>
+          <div style={{ width: '100%', height: '100%', borderRadius: radius * 0.97, background: '#050208', padding: bezel * 0.7 }}>
             <div style={{ width: '100%', height: '100%', borderRadius: radius * 0.86, overflow: 'hidden', position: 'relative', background: C.bg }}>
               <div style={{ width: SCREEN_W, height: SCREEN_H, transform: `scale(${scale})`, transformOrigin: 'top left', position: 'relative', fontFamily: FONT, color: C.text }}>
                 {children}
                 <StatusBar />
               </div>
-              {/* glass glare */}
-              <div
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  background: `linear-gradient(115deg, rgba(255,255,255,0) ${glare}%, rgba(255,255,255,0.10) ${glare + 8}%, rgba(255,255,255,0) ${glare + 22}%)`,
-                  pointerEvents: 'none',
-                }}
-              />
+              <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(120deg, rgba(255,255,255,0) 30%, rgba(255,255,255,0.07) 38%, rgba(255,255,255,0) 52%)', pointerEvents: 'none' }} />
             </div>
           </div>
         </div>
-        {/* gold rim light */}
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            borderRadius: radius,
-            boxShadow: 'inset 1.5px 0 0 rgba(255,224,138,0.55), inset -1px 0 0 rgba(255,255,255,0.15)',
-            pointerEvents: 'none',
-          }}
-        />
+        {/* back */}
+        <div style={{ ...face, transform: 'rotateY(180deg)', background: `linear-gradient(150deg, ${C.primaryLight}, ${C.primary} 55%, ${C.primaryDark})`, boxShadow: shadow, border: `${bezel * 0.5}px solid #1a1320` }}>
+          <div style={{ position: 'absolute', left: w * 0.08, top: w * 0.08, width: w * 0.42, height: w * 0.42, borderRadius: w * 0.11, background: 'rgba(0,0,0,0.25)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.15)' }}>
+            {[[0.08, 0.08], [0.08, 0.5], [0.5, 0.29]].map(([x, y], i) => (
+              <div key={i} style={{ position: 'absolute', left: `${x * 100}%`, top: `${y * 100}%`, width: '40%', height: '40%', borderRadius: '50%', background: 'radial-gradient(circle, #2a2a33 30%, #0b0b0f 70%)', border: '1px solid #444' }} />
+            ))}
+          </div>
+          <Img src={staticFile('logo.webp')} style={{ position: 'absolute', left: '22%', width: '56%', top: '48%' }} />
+        </div>
       </div>
     </div>
   );

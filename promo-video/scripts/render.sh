@@ -9,6 +9,7 @@ IDS=${*:-16x9 9x16 1x1}
 BROWSER=${REMOTION_BROWSER:-/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell}
 EXTRA=()
 [ -x "$BROWSER" ] && EXTRA+=(--browser-executable "$BROWSER")
+python3 scripts/check_footage.py
 for id in $IDS; do
   if [ "$MODE" = final ]; then
     npx remotion render src/index.ts "TOP-$id" "renders/TOP-Commercial-$id.mp4" --scale=2 --crf=16 --audio-codec=aac --audio-bitrate=320k --concurrency=${CONCURRENCY:-4} "${EXTRA[@]}"

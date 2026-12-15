@@ -9,7 +9,7 @@ const ease = Easing.bezier(0.16, 1, 0.3, 1);
  * the tracking tightens from wide to set; one accent word is gold. Thin gold rules
  * draw in above and below. The line exits upward with tracking opening slightly.
  */
-export const KineticStatement: React.FC<{ lines: string[]; gold: string; start: number; end: number }> = ({ lines, gold, start, end }) => {
+export const KineticStatement: React.FC<{ lines: string[]; gold: string[]; start: number; end: number; stagger?: number }> = ({ lines, gold, start, end, stagger = 1.1 }) => {
   const f = useCurrentFrame();
   const { W, kind, u } = useLayout();
   if (f < start - 1 || f > end + 1) return null;
@@ -25,11 +25,11 @@ export const KineticStatement: React.FC<{ lines: string[]; gold: string; start: 
       {lines.map((line, li) => (
         <div key={li} style={{ fontFamily: FONT, fontWeight: 800, fontSize: size, lineHeight: 1.12, textTransform: 'uppercase', letterSpacing: `${track}em`, whiteSpace: 'nowrap', textAlign: 'center', color: '#FFFFFF', textShadow: `0 ${4 * u}px ${24 * u}px rgba(10,0,20,0.6)` }}>
           {line.split(' ').map((word, wi, arr) => {
-            const isGold = word.toLowerCase() === gold;
+            const isGold = gold.includes(word.toLowerCase().replace(/[.,]/g, ''));
             return (
               <span key={wi} style={{ color: isGold ? C.gold : undefined }}>
                 {word.split('').map((ch, ci) => {
-                  const d = start + 2 + (k++) * 1.1 + li * 4;
+                  const d = start + 2 + (k++) * stagger + li * 4;
                   const t = interpolate(f, [d, d + 16], [0, 1], { ...clamp, easing: ease });
                   return (
                     <span key={ci} style={{ display: 'inline-block', opacity: t, transform: `translateY(${(1 - t) * 0.38}em) scale(${1.04 - 0.04 * t})` }}>

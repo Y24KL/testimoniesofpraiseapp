@@ -17,9 +17,9 @@ const pick = <T,>(k: K, land: T, port: T, square: T) => (k === 'land' ? land : k
 const fit = (lines: Line[], width: number, max: number) => Math.min(max, width / (Math.max(...lines.map((l) => l.t.length)) * 0.78));
 
 const URL_TEXT = timeline.typing.text; // www.testimoniesofpraiseapp.com/#/download
-export const QR_START = 1301;
-export const SEARCH_START = 1444;
-export const FINAL_START = 1656;
+export const QR_START = timeline.cuts.QR;
+export const SEARCH_START = timeline.cuts.SEARCH;
+export const FINAL_START = timeline.cuts.FINAL;
 const QR_DUR = SEARCH_START - QR_START;
 const SEARCH_DUR = FINAL_START - SEARCH_START;
 const FINAL_DUR = timeline.durationInFrames - FINAL_START;
@@ -74,7 +74,7 @@ const StorePill: React.FC<{ size: number; delay: number }> = ({ size, delay }) =
 export const QrShot: React.FC = () => {
   const { kind, W, H, u } = useLayout();
   const lines: Line[] = [{ t: 'Scan the' }, { t: 'QR code', s: 'gold' }];
-  const toDl = Math.round(rel(45.05, QR_START)); // "to download the app on LoveWorld App Store today"
+  const toDl = Math.round(rel(timeline.inner.toDownload, QR_START)); // "to download the app on LoveWorld App Store today"
   const scan: [number, number] = [8, Math.round(rel(timeline.sfx.scan[0], QR_START))];
   const sub = (size: number) => (
     <div style={{ fontFamily: FONT, fontWeight: 700, fontSize: size, color: C.muted, opacity: interpolate(useCurrentFrame(), [toDl - 4, toDl + 6], [0, 1], clamp), marginTop: size * 0.9, marginBottom: size * 0.6 }}>
@@ -322,8 +322,8 @@ const UrlBar: React.FC<{ width: number; size: number; delay: number; split?: boo
 export const FinalShot: React.FC = () => {
   const f = useCurrentFrame();
   const { kind, W, H, u } = useLayout();
-  const thanks = Math.round(rel(55.12, FINAL_START));
-  const bless = Math.round(rel(55.6, FINAL_START));
+  const thanks = Math.max(2, Math.round(rel(timeline.inner.thank, FINAL_START)));
+  const bless = Math.max(10, Math.round(rel(timeline.inner.bless, FINAL_START)));
   const intro = interpolate(f, [0, 10], [1, 0], clamp);
   const logo = useSpring(2, 14);
   const logoW = pick(kind, 300, 420, 260) * u;

@@ -16,7 +16,8 @@ const Real: React.FC<{ name: string }> = ({ name }) => (
 );
 import { BgLight, BgPurple, BgSplit, BgWave, BgWedges, Clock, Line, Shot, Stack, Tag, useEnter } from './mg';
 import { FinalShot, QrShot, SearchShot } from './finale';
-import { CinematicOpener } from './opener/CinematicOpener';
+import { HumanOpener } from './opener/HumanOpener';
+import timeline from './timeline.json';
 
 const PW = 0.479; // phone width / height
 type K = 'land' | 'port' | 'square';
@@ -144,11 +145,11 @@ const S8: React.FC = () => {
       {land ? (
         <TextAt x={W * 0.06} y={H * 0.3} w={W * 0.38}>
           <Tag text="Live" theme="light" size={26} />
-          <Stack lines={lines} size={fit(lines, W * 0.38, 140)} theme="light" delay={3} lineGap={25} />
+          <Stack lines={lines} size={fit(lines, W * 0.38, 140)} theme="light" delay={3} lineGap={timeline.inner.s8LineGap} />
         </TextAt>
       ) : (
         <TextAt x={W / 2} y={H * pick(kind, 0, 0.08, 0.06)} w={W * 0.9} anchor="center">
-          <Stack lines={lines} size={fit(lines, W * 0.86, 140)} theme="light" align="center" delay={3} lineGap={25} />
+          <Stack lines={lines} size={fit(lines, W * 0.86, 140)} theme="light" align="center" delay={3} lineGap={timeline.inner.s8LineGap} />
         </TextAt>
       )}
       <div style={{ opacity: 0.85 }}>
@@ -287,11 +288,11 @@ const S14: React.FC = () => {
       {land ? (
         <TextAt x={W * 0.05} y={H * 0.3} w={W * 0.3}>
           <Tag text="My T.O.P. · Downloads" theme="light" size={22} />
-          <Stack lines={lines} size={fit(lines, W * 0.3, 110)} theme="light" delay={2} lineGap={25} />
+          <Stack lines={lines} size={fit(lines, W * 0.3, 110)} theme="light" delay={2} lineGap={timeline.inner.s14LineGap} />
         </TextAt>
       ) : (
         <TextAt x={W / 2} y={H * pick(kind, 0, 0.1, 0.07)} w={W * 0.9} anchor="center">
-          <Stack lines={lines} size={fit(lines, W * 0.86, kind === 'square' ? 84 : 120)} theme="light" align="center" delay={2} lineGap={25} />
+          <Stack lines={lines} size={fit(lines, W * 0.86, kind === 'square' ? 84 : 120)} theme="light" align="center" delay={2} lineGap={timeline.inner.s14LineGap} />
         </TextAt>
       )}
       <P x={cx - gap} y={y} h={h} from="none" light>
@@ -323,7 +324,7 @@ const S15: React.FC = () => (
 const S16: React.FC = () => {
   const f = useCurrentFrame();
   const { kind, W, H, u } = useLayout();
-  const pop = useSpring(41, 11, 0.8);
+  const pop = useSpring(timeline.inner.badge, 11, 0.8); // on the word "badges"
   const r = 70 * u;
   const bx = W / 2;
   const by = pick(kind, H * 0.2, H * 0.42, H * 0.52);
@@ -354,7 +355,7 @@ const S18: React.FC = () => {
   const s = useSpring(2, 13, 1);
   const logoW = pick(kind, 600, 860, 600) * u;
   const words: Line[] = [{ t: 'Discover.' }, { t: 'Experience.' }, { t: 'Share.', s: 'gold' }];
-  const at = [58, 89, 123];
+  const at = timeline.inner.words; // on "Discover" / "Experience" / "Share"
   const sweep = interpolate(f, [10, 50], [-60, 160], clamp);
   const url = staticFile('logo.webp');
   const row = kind !== 'port';
@@ -383,23 +384,26 @@ const S18: React.FC = () => {
 };
 
 /** Shot list: [component, start frame, duration]. Cuts are hard, as in the reference. */
-export const SHOTS: [React.FC, number, number][] = [
-  [CinematicOpener, 0, 238],
-  [S5, 238, 87],
-  [S6, 325, 61],
-  [S8, 386, 102],
-  [S9, 488, 104],
-  [S10, 592, 53],
-  [S11, 645, 57],
-  [S12, 702, 122],
-  [S14, 824, 137],
-  [S15, 961, 83],
-  [S16, 1044, 102],
-  [S18, 1146, 155],
-  [QrShot, 1301, 143],
-  [SearchShot, 1444, 212],
-  [FinalShot, 1656, 144],
+const K = timeline.cuts;
+/** Shot list: [component, start frame, duration], cut on the narration (timeline.json "cuts"). */
+const LIST: [React.FC, number][] = [
+  [HumanOpener, 0],
+  [S5, K.S5],
+  [S6, K.S6],
+  [S8, K.S8],
+  [S9, K.S9],
+  [S10, K.S10],
+  [S11, K.S11],
+  [S12, K.S12],
+  [S14, K.S14],
+  [S15, K.S15],
+  [S16, K.S16],
+  [S18, K.S18],
+  [QrShot, K.QR],
+  [SearchShot, K.SEARCH],
+  [FinalShot, K.FINAL],
 ];
+export const SHOTS: [React.FC, number, number][] = LIST.map(([c, from], i) => [c, from, (i + 1 < LIST.length ? LIST[i + 1][1] : timeline.durationInFrames) - from]);
 
 /** The recreated (not screenshot) screens: My T.O.P., Downloads and Referrals. */
-export const ILLUSTRATIVE: [number, number] = [824, 1146];
+export const ILLUSTRATIVE: [number, number] = [K.S14, K.S18];

@@ -1,11 +1,10 @@
 import timeline from '../timeline.json';
 
-const FPS = timeline.fps;
-/** Key frames of the opener (from timeline.json, in seconds on the master clock). */
+/** Key frames of the opener (timeline.json "opener"). */
 export const OP = {
-  line1: Math.round(timeline.opener.line1 * FPS), // 30
-  line2: Math.round(timeline.opener.line2 * FPS), // 96
-  reveal: Math.round(timeline.opener.reveal * FPS), // 169
-  sweep: Math.round(timeline.opener.sweep * FPS), // 224
-  end: Math.round(timeline.opener.end * FPS), // 238
+  montage: timeline.opener.montage, // cuts inside the human montage
+  statement: timeline.opener.statement, // "Every testimony carries a story." (recorded)
+  reveal: timeline.opener.reveal, // logo revealed on "Welcome to Testimonies of Praise app"
+  sweep: timeline.opener.sweep, // light sweep hand-over
+  end: timeline.opener.end, // first app shot
 };
